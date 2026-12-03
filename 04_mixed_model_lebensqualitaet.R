@@ -82,3 +82,60 @@ alle <- rbind("PDQ-39" = ergebnis_pdq, tabelle_koerper)
 alle$p_holm <- p.adjust(alle$p, method = "holm")
 names(alle)[names(alle) == "p"] <- "p_roh"
 round(alle, 4)
+
+## 8) Sensitivitaet 1: zufaellige Steigung je Person ---------------------
+## Jede Person darf zusaetzlich einen eigenen Zeitverlauf haben.
+zielgroessen <- c("PDQ-39" = "pdq39_rohsumme", koerper)
+
+## do.call schreibt die fertige Formel in den Modellaufruf; das braucht anova()
+passe_an <- function(v, zufall) {
+  do.call("lme", list(fixed = reformulate("monat * gruppe", response = v),
+                      data = quote(d), random = zufall,
+                      na.action = quote(na.omit),
+                      control = lmeControl(opt = "optim")))
+}
+modelle_basis    <- lapply(zielgroessen, passe_an, zufall = ~ 1 | teilnehmerkennung)
+modelle_steigung <- lapply(zielgroessen, passe_an, zufall = ~ monat | teilnehmerkennung)
+
+## Modellvergleich: nur Achsenabschnitt gegen Achsenabschnitt + Steigung
+## (gleiche feste Effekte, daher mit REML vergleichbar)
+for (n in names(modelle_basis)) {
+  cat("\nModellvergleich:", n, "\n")
+  print(anova(modelle_basis[[n]], modelle_steigung[[n]]))
+}
+
+for (n in names(modelle_steigung)) {
+  pruefe_residuen(modelle_steigung[[n]], paste("QQ-Plot (Steigung):", n),
+                  "Residuen vs. angepasste Werte")
+}
+
+alle_steigung <- do.call(rbind, lapply(modelle_steigung, unterschied_12))
+alle_steigung$p_holm <- p.adjust(alle_steigung$p, method = "holm")
+names(alle_steigung)[names(alle_steigung) == "p"] <- "p_roh"
+cat("\nZufaellige Steigung, Unterschied der Veraenderung ueber 12 Monate:\n")
+round(alle_steigung, 4)
+
+## 9) Sensitivitaet 2: ohne den unplausiblen Wert ------------------------
+## TDU_032, Monat 1,5: Fettmasse 47,8 kg und Muskelmasse 20,2 kg, an den
+## anderen Besuchen 9 bis 15 kg bzw. 38 bis 39 kg.
+## Die Daten bleiben unveraendert; die Zeile wird nur hier ausgeschlossen.
+unplausibel <- d$teilnehmerkennung == "TDU_032" & d$monat == 1.5
+stopifnot(sum(unplausibel) == 1)  # genau eine Messung
+d_ohne <- d[!unplausibel, ]
+
+ohne_wert <- function(v, zufall) {
+  m <- lme(reformulate("monat * gruppe", response = v), random = zufall,
+           data = d_ohne, na.action = na.omit,
+           control = lmeControl(opt = "optim"))
+  unterschied_12(m)
+}
+varianten <- list("Achsenabschnitt" = ~ 1 | teilnehmerkennung,
+                  "Steigung"        = ~ monat | teilnehmerkennung)
+tabelle_ohne <- do.call(rbind, lapply(names(varianten), function(modellart) {
+  do.call(rbind, lapply(c("Fettmasse", "Muskelmasse"), function(n) {
+    cbind(Zielgroesse = n, Modell = modellart,
+          ohne_wert(koerper[[n]], varianten[[modellart]]))
+  }))
+}))
+cat("\nOhne TDU_032 im Monat 1,5 (Unterschied ueber 12 Monate, kg):\n")
+print(format(tabelle_ohne, digits = 3), row.names = FALSE)
