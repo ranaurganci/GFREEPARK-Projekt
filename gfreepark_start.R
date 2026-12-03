@@ -5,19 +5,13 @@
 ## =====================================================================
 
 ## 1) Daten einlesen ---------------------------------------------------
-## Leere Felder und "NA" sind fehlende Werte (keine Nullen!)
-roh <- read.csv("Laengsschnittdaten.csv", na.strings = c("", "NA"))
+## 00_daten.R liest die Daten und erzeugt roh, d und basis
+source("00_daten.R")
 dim(roh)                                   # 285 Zeilen, 129 Variablen
 
-## 2) Auswahlregel aus dem Codebuch anwenden ---------------------------
-d <- subset(roh, fuer_laengsschnitt_geeignet == 1)
+## 2) Auswahlregel aus dem Codebuch (angewendet in 00_daten.R) ---------
 nrow(d)                                    # 284 Messungen
 length(unique(d$teilnehmerkennung))        # 57 Personen
-
-## Gruppen und Besuche als Faktoren
-d$gruppe <- factor(d$ernaehrungsgruppe, levels = c(0, 1),
-                   labels = c("Kontrolle", "Glutenfrei"))
-d$besuch <- factor(d$besuchsnummer)
 
 ## Wie viele Messungen pro Besuch und Gruppe?
 table(d$besuch, d$gruppe)
@@ -29,8 +23,7 @@ ziel <- c("mds_updrs_teil_3", "moca_punktwert", "gehgeschwindigkeit_bevorzugt",
 colSums(is.na(d[, ziel]))
 
 ## 4) Baseline-Tabelle: jede Person nur EINMAL (Besuch 1) ---------------
-basis <- subset(d, besuchsnummer == 1)
-nrow(basis)                                # 57 Personen
+nrow(basis)                               # 57 Personen
 
 merkmale <- c("alter_jahre", "krankheitsdauer_jahre", "koerpermasseindex_bmi",
               "levodopa_aequivalenzdosis", "mds_updrs_teil_3", "moca_punktwert",
@@ -72,16 +65,13 @@ t.test(delta ~ gruppe, data = aenderung)               # Welch-t-Test
 wilcox.test(delta ~ gruppe, data = aenderung, exact = FALSE)
 
 ## ANCOVA: Aenderung ~ Gruppe, adjustiert fuer den Ausgangswert
+## Gleicher Gruppeneffekt wie in 02_ancova_updrs.R (dort die Hauptanalyse)
 ancova <- lm(delta ~ gruppe + mds_updrs_teil_3_b1, data = aenderung)
 summary(ancova)
 confint(ancova)
 
 ## Residuen pruefen
-par(mfrow = c(1, 2))
-qqnorm(resid(ancova)); qqline(resid(ancova), col = "red")
-plot(fitted(ancova), resid(ancova), xlab = "Angepasste Werte", ylab = "Residuen")
-abline(h = 0, col = "red")
-par(mfrow = c(1, 1))
+pruefe_residuen(ancova)
 
 ## 7) Spearman-Korrelation zu Studienbeginn ----------------------------
 cor.test(basis$mds_updrs_teil_3, basis$gehgeschwindigkeit_bevorzugt,
@@ -95,6 +85,8 @@ plot(basis$mds_updrs_teil_3, basis$gehgeschwindigkeit_bevorzugt, pch = 19,
 ## Schluessel: Person + Messzeitpunkt. mds_updrs_teil_3 gibt es schon in d.
 zus <- read.csv("Zusatzdaten.csv", na.strings = c("", "NA"))
 zus$mds_updrs_teil_3 <- NULL
+## Abbruch, falls ein Schluessel doppelt vorkommt (merge wuerde Zeilen vervielfachen)
+stopifnot(!anyDuplicated(zus[c("teilnehmerkennung", "messzeitpunkt")]))
 dz <- merge(d, zus, by = c("teilnehmerkennung", "messzeitpunkt"), all.x = TRUE)
 dim(dz)                                    # 284 Messungen, 136 Variablen
 colSums(is.na(dz[, c("beck_depressionspunktwert", "magen_darm_beschwerden_code")]))
@@ -126,12 +118,7 @@ ss <- summary(modell_alter)[[1]][["Sum Sq"]]
 ss[1] / sum(ss)
 
 ## Voraussetzungen pruefen: Residuen
-par(mfrow = c(1, 2))
-qqnorm(resid(modell_alter)); qqline(resid(modell_alter), col = "red")
-plot(fitted(modell_alter), resid(modell_alter),
-     xlab = "Angepasster Gruppenmittelwert", ylab = "Residuen")
-abline(h = 0, col = "red")
-par(mfrow = c(1, 1))
+pruefe_residuen(modell_alter, xlab = "Angepasster Gruppenmittelwert")
 
 ## Ergaenzend: Welch (ohne Annahme gleicher Varianzen) und Kruskal-Wallis
 oneway.test(koerpermasseindex_bmi ~ altersgruppe, data = basis, var.equal = FALSE)
