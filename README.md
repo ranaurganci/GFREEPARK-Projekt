@@ -76,7 +76,7 @@ Benötigte Pakete (einmalig): `install.packages(c("sandwich", "lmtest"))`
   | Muskelmasse (kg) | 0,19 | [−0,83; 1,21] | 0,72 | 0,72 |
 
   - PDQ-39 ist ein Selbstbericht (höher = schlechter), die Studie war nicht verblindet → Erwartungseffekte möglich.
-  - **Vorsicht, modellabhängig:** Mit zusätzlicher zufälliger Steigung je Person (`random = ~ monat | teilnehmerkennung`, nicht im Skript) bleiben die Schätzer ähnlich, die Intervalle werden aber breiter: PDQ-39 [−12,40; 0,14], p = 0,055; Gewicht p = 0,092; Fettmasse p = 0,023; Muskelmasse p = 0,67. Nach Holm ist dann **keiner** der vier Effekte signifikant.
+  - **Vorsicht, modellabhängig:** Mit zusätzlicher zufälliger Steigung je Person (`random = ~ monat | teilnehmerkennung`, Abschnitt 8 im Skript) bleiben die Schätzer ähnlich, die Intervalle werden aber breiter: PDQ-39 [−12,40; 0,14], p = 0,055; Gewicht p = 0,092; Fettmasse p = 0,023; Muskelmasse p = 0,67. Nach Holm ist dann **keiner** der vier Effekte signifikant.
   - **Auffälliger Messwert:** eine Person (glutenfrei, Monat 1,5) mit Fettmasse 47,8 kg und Muskelmasse 20,2 kg, an den anderen Besuchen 9–15 kg bzw. 38–39 kg. Vermutlich ein Messfehler (im Codebuch bzw. bei der Betreuung klären). Ohne diesen Wert: Fettmasse −2,28 kg [−3,72; −0,84], Muskelmasse −0,19 kg [−0,86; 0,48].
   - Fettmasse und Muskelmasse fehlen bei 11 bzw. 9 Personen zu Monat 0 bzw. 1,5; Muskelmasse zusätzlich einmal zu Monat 12.
   - Residuen: QQ-Plots mit schweren Rändern; die Zeit geht linear ein, der Verlauf der Kontrollgruppe beim PDQ-39 ist aber nicht linear.
