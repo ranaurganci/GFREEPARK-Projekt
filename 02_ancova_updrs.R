@@ -5,9 +5,8 @@
 ## Modell wie in der Vorlesung: endwert ~ ausgangswert + gruppe
 ## =====================================================================
 
-## 0) Daten vorbereiten (Startskript ausfuehren) -------------------------
-source("gfreepark_start.R")       # erzeugt d (284 Messungen) und basis (57 Personen)
-graphics.off()                    # Grafiken aus dem Startskript schliessen
+## 0) Daten vorbereiten --------------------------------------------------
+source("00_daten.R")              # erzeugt d (284 Messungen) und basis (57 Personen)
 
 ## 1) Analysedatensatz: eine Zeile pro Person ----------------------------
 ## Ausgangswert = Besuch 1, Endwert = Besuch 6 (12 Monate)
@@ -24,8 +23,9 @@ table(anc$gruppe)                 # Personen in der Analyse
 
 ## 3) Beschreibung je Gruppe ---------------------------------------------
 beschreibung <- aggregate(cbind(ausgangswert, endwert) ~ gruppe, data = anc,
-                          FUN = function(x) round(mean(x), 2))
+                          FUN = mean)
 beschreibung$aenderung <- beschreibung$endwert - beschreibung$ausgangswert
+beschreibung[-1] <- round(beschreibung[-1], 2)     # erst am Ende runden
 beschreibung
 
 ## 4) Grafik: Ausgangswert gegen Endwert (wie Folie 9) -------------------
@@ -43,8 +43,9 @@ confint(ancova)                   # Zeile "gruppeGlutenfrei" = Gruppenunterschie
 
 ## Parallele Geraden je Gruppe in die Grafik
 b <- coef(ancova)
-abline(b[1], b[2], col = farben["Kontrolle"], lwd = 2)
-abline(b[1] + b[3], b[2], col = farben["Glutenfrei"], lwd = 2)
+abline(b["(Intercept)"], b["ausgangswert"], col = farben["Kontrolle"], lwd = 2)
+abline(b["(Intercept)"] + b["gruppeGlutenfrei"], b["ausgangswert"],
+       col = farben["Glutenfrei"], lwd = 2)
 legend("topleft", names(farben), col = farben, pch = 19, lwd = 2, bty = "n")
 
 ## Adjustierte Mittelwerte: beide Gruppen beim mittleren Ausgangswert
@@ -57,11 +58,7 @@ ancova_inter <- lm(endwert ~ ausgangswert * gruppe, data = anc)
 anova(ancova, ancova_inter)       # grosser p-Wert: kein Hinweis auf ungleiche Steigungen
 
 ## 7) Residuen pruefen -----------------------------------------------------
-par(mfrow = c(1, 2))
-qqnorm(resid(ancova), main = "QQ-Plot der Residuen"); qqline(resid(ancova), col = "red")
-plot(fitted(ancova), resid(ancova), xlab = "Angepasste Werte", ylab = "Residuen",
-     main = "Residuen vs. angepasste Werte"); abline(h = 0, col = "red")
-par(mfrow = c(1, 1))
+pruefe_residuen(ancova, "QQ-Plot der Residuen", "Residuen vs. angepasste Werte")
 shapiro.test(resid(ancova))
 
 ## 8) Sensitivitaet: robuste Standardfehler (HC3), falls Pakete installiert
