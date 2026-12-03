@@ -36,6 +36,7 @@ Präsentation: **17. Dezember 2026**
 | `gfreepark_start.R` | Erste Auswertung: fehlende Werte, Baseline-Tabelle, Verlauf über die Besuche, erste Auswertungen (t-Test, Wilcoxon, ANCOVA, Spearman), Zusatzdaten verknüpfen, ANOVA BMI nach Altersgruppe |
 | `02_ancova_updrs.R` | **Hauptfrage:** ANCOVA `endwert ~ ausgangswert + gruppe` für MDS-UPDRS III nach 12 Monaten, mit adjustierten Mittelwerten, Prüfung gleicher Steigungen, Residuendiagnostik und robusten Standardfehlern (HC3) |
 | `03_anova_updrs2_krankheitsdauer.R` | **ANOVA:** MDS-UPDRS II zu Studienbeginn nach Krankheitsdauer (Tertile: kurz, mittel, lang), mit Boxplot, Tukey, eta², Residuendiagnostik, Welch und Kruskal-Wallis |
+| `04_mixed_model_lebensqualitaet.R` | **Explorativ:** gemischtes Modell (`nlme::lme`, alle Besuche) für PDQ-39, ergänzend Gewicht, Fettmasse und Muskelmasse, mit Verlaufsgrafik, Residuendiagnostik und Holm-Korrektur |
 
 **Starten:** Die Datei `GFREEPARK-Projekt.Rproj` doppelklicken. Dann ist das Arbeitsverzeichnis automatisch richtig, und die Skripte laufen ohne *Set Working Directory*.
 
@@ -48,7 +49,8 @@ Benötigte Pakete (einmalig): `install.packages(c("sandwich", "lmtest"))`
 | | Frage | Methode | Status |
 |---|---|---|---|
 | **Hauptfrage** | Verändert eine glutenfreie Ernährung die motorischen Symptome (MDS-UPDRS III) nach 12 Monaten? | ANCOVA mit Ausgangswert | ✅ gerechnet |
-| Ergänzung | Gleiche Frage über **alle** Besuche | Modell für Messwiederholung (gemischtes Modell) | ⬜ offen |
+| Ergänzung (explorativ) | Verändert sich die Lebensqualität (PDQ-39) über 12 Monate in der glutenfreien Gruppe anders als in der Kontrollgruppe? (**alle** Besuche) | Gemischtes Modell (`lme`), Holm-Korrektur | ✅ gerechnet |
+| Ergänzung | Hauptfrage (MDS-UPDRS III) über **alle** Besuche | Gemischtes Modell | ⬜ offen |
 | Nebenfrage | Hängt die Gehgeschwindigkeit mit der Symptomschwere zusammen? (Besuch 1) | Spearman-Korrelation | ✅ gerechnet |
 | Nebenfrage | Unterscheiden sich die motorischen Alltagserfahrungen (MDS-UPDRS Teil II) zwischen Personen mit kurzer, mittlerer und langer Krankheitsdauer? (Besuch 1) | ANOVA + Tukey | ✅ gerechnet |
 
@@ -64,6 +66,20 @@ Benötigte Pakete (einmalig): `install.packages(c("sandwich", "lmtest"))`
   - Tukey: nur **lang − kurz** signifikant: **5,05 Punkte**, 95 %-KI **[1,10; 9,00]**, p = 0,009. Mittel − kurz: 2,11 [−1,84; 6,06], p = 0,41. Lang − mittel: 2,95 [−1,00; 6,90], p = 0,18.
   - Welch: p = 0,014; Kruskal-Wallis: p = 0,006 → gleiche Schlussfolgerung.
   - Residuen im QQ-Plot mit Abweichungen vor allem am unteren Rand; im Bericht diskutieren.
+- **Gemischtes Modell (explorativ, alle Besuche):** Unterschied der Veränderung über 12 Monate (glutenfrei minus Kontrolle), zufälliger Achsenabschnitt je Person:
+
+  | Zielgröße | Unterschied | 95 %-KI | p roh | p Holm |
+  |---|---|---|---|---|
+  | PDQ-39 (Punkte) | −6,18 | [−10,79; −1,56] | 0,009 | 0,020 |
+  | Gewicht (kg) | −2,01 | [−3,45; −0,58] | 0,006 | 0,020 |
+  | Fettmasse (kg) | −2,96 | [−5,02; −0,90] | 0,005 | 0,020 |
+  | Muskelmasse (kg) | 0,19 | [−0,83; 1,21] | 0,72 | 0,72 |
+
+  - PDQ-39 ist ein Selbstbericht (höher = schlechter), die Studie war nicht verblindet → Erwartungseffekte möglich.
+  - **Vorsicht, modellabhängig:** Mit zusätzlicher zufälliger Steigung je Person (`random = ~ monat | teilnehmerkennung`, nicht im Skript) bleiben die Schätzer ähnlich, die Intervalle werden aber breiter: PDQ-39 [−12,40; 0,14], p = 0,055; Gewicht p = 0,092; Fettmasse p = 0,023; Muskelmasse p = 0,67. Nach Holm ist dann **keiner** der vier Effekte signifikant.
+  - **Auffälliger Messwert:** eine Person (glutenfrei, Monat 1,5) mit Fettmasse 47,8 kg und Muskelmasse 20,2 kg, an den anderen Besuchen 9–15 kg bzw. 38–39 kg. Vermutlich ein Messfehler (im Codebuch bzw. bei der Betreuung klären). Ohne diesen Wert: Fettmasse −2,28 kg [−3,72; −0,84], Muskelmasse −0,19 kg [−0,86; 0,48].
+  - Fettmasse und Muskelmasse fehlen bei 11 bzw. 9 Personen zu Monat 0 bzw. 1,5; Muskelmasse zusätzlich einmal zu Monat 12.
+  - Residuen: QQ-Plots mit schweren Rändern; die Zeit geht linear ein, der Verlauf der Kontrollgruppe beim PDQ-39 ist aber nicht linear.
 
 ---
 
