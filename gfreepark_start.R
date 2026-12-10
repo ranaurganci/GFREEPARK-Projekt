@@ -1,7 +1,7 @@
 ## =====================================================================
 ## GFREEPARK - Erste Auswertung (Startskript)
 ## Glutenfreie Ernaehrung bei Parkinson: Laengsschnittdaten
-## In RStudio: Session -> Set Working Directory -> To Source File Location
+## In RStudio: das Projekt ueber GFREEPARK-Projekt.Rproj oeffnen
 ## =====================================================================
 
 ## 1) Daten einlesen ---------------------------------------------------

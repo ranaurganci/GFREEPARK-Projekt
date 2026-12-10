@@ -11,7 +11,7 @@ Präsentation: **17. Dezember 2026**
 
 - Zwei Gruppen: **glutenfreie Ernährung** (n = 30) und **gewohnte Ernährung / Kontrolle** (n = 27)
 - **57 Personen**, insgesamt **284 Messungen** (eine Zeile = ein Besuch)
-- Messzeitpunkte: Ausgangsuntersuchung (Besuch 1) und Folgeuntersuchungen nach 1,5, 6, 9 und 12 Monaten
+- Messzeitpunkte: Besuche 1, 2, 4, 5, 6; laut Dokumentation 0 / 1,5 / 6 / 9 / 12 Monate, die Zuordnung ist laut Codebuch nicht abschließend geklärt
 - Hauptzielgröße: **MDS-UPDRS Teil III** (motorische Symptome; höher = stärkere Symptome)
 
 | Datei | Inhalt |
@@ -21,7 +21,7 @@ Präsentation: **17. Dezember 2026**
 
 ### Wichtige Regeln für die Daten
 
-1. **Filter:** Nur Zeilen mit `fuer_laengsschnitt_geeignet == 1` verwenden (→ 284 Messungen).
+1. **Filter:** Nur Zeilen mit `fuer_laengsschnitt_geeignet == 1` verwenden (→ 284 Messungen). Der Filter entfernt eine doppelte Messung (TDU_036, Besuch 4); 56 Personen haben 5 Messungen, 1 Person hat 4.
 2. **Fehlende Werte:** Leere Felder und `"NA"` sind fehlende Werte (`na.strings = c("", "NA")`). **NA ist nicht 0.**
 3. **Abhängigkeit:** Messungen derselben Person sind **nicht unabhängig**. Eine normale ANOVA über alle Zeilen ist deshalb falsch. Stattdessen: nur einen Besuch verwenden, eine ANCOVA mit Ausgangswert oder ein Modell für Messwiederholung.
 4. Codes (z. B. `geschlecht_code`) sind keine Skalenniveaus. Ihre Bedeutung im Codebuch prüfen.
@@ -37,6 +37,7 @@ Präsentation: **17. Dezember 2026**
 | `02_ancova_updrs.R` | **Hauptfrage:** ANCOVA `endwert ~ ausgangswert + gruppe` für MDS-UPDRS III nach 12 Monaten, mit adjustierten Mittelwerten, Prüfung gleicher Steigungen, Residuendiagnostik und robusten Standardfehlern (HC3) |
 | `03_anova_updrs2_krankheitsdauer.R` | **ANOVA:** MDS-UPDRS II zu Studienbeginn nach Krankheitsdauer (Tertile: kurz, mittel, lang), mit Boxplot, Tukey, eta², Residuendiagnostik, Welch und Kruskal-Wallis |
 | `04_mixed_model_lebensqualitaet.R` | **Explorativ:** gemischtes Modell (`nlme::lme`, alle Besuche) für PDQ-39, ergänzend Gewicht, Fettmasse und Muskelmasse, mit Verlaufsgrafik, Residuendiagnostik und Holm-Korrektur |
+| `05_sensitivitaet_und_grafiken.R` | **Explorativ:** fehlende Werte, drei Modelle im Vergleich (Hauptmodell, zufällige Steigung, Besuch als Faktor), Grafiken für die Präsentation als PNG in `grafiken/` |
 
 **Starten:** Die Datei `GFREEPARK-Projekt.Rproj` doppelklicken. Dann ist das Arbeitsverzeichnis automatisch richtig, und die Skripte laufen ohne *Set Working Directory*.
 
@@ -56,7 +57,7 @@ Benötigte Pakete (einmalig): `install.packages(c("sandwich", "lmtest"))`
 
 ## Bisherige Ergebnisse
 
-- **Baseline:** Die Gruppen unterscheiden sich zu Studienbeginn in keinem Merkmal signifikant (alle p > 0,05).
+- **Baseline:** Die Gruppen unterscheiden sich zu Studienbeginn in keinem Merkmal signifikant (alle p > 0,05). Nicht signifikant heißt aber nicht gleich (MDS-UPDRS III: Kontrolle 18,2 vs. glutenfrei 21,0; MoCA p = 0,051), deshalb ANCOVA mit Ausgangswert.
 - **Hauptfrage (ANCOVA):** Gruppenunterschied nach 12 Monaten **0,20 Punkte**, 95 %-KI **[−3,61; 4,01]**, p = 0,92 → **kein signifikanter Unterschied**. Adjustierte Mittelwerte: Kontrolle 20,44, glutenfrei 20,64.
   - Der Ausgangswert sagt den Endwert stark vorher (Steigung 0,85, p < 0,001).
   - Gleiche Steigungen: Interaktionstest p = 0,51 → additives Modell passt.
@@ -80,6 +81,18 @@ Benötigte Pakete (einmalig): `install.packages(c("sandwich", "lmtest"))`
   - **Auffälliger Messwert:** eine Person (glutenfrei, Monat 1,5) mit Fettmasse 47,8 kg und Muskelmasse 20,2 kg, an den anderen Besuchen 9–15 kg bzw. 38–39 kg. Vermutlich ein Messfehler (im Codebuch bzw. bei der Betreuung klären). Ohne diesen Wert: Fettmasse −2,28 kg [−3,72; −0,84], Muskelmasse −0,19 kg [−0,86; 0,48].
   - Fettmasse und Muskelmasse fehlen bei 11 bzw. 9 Personen zu Monat 0 bzw. 1,5; Muskelmasse zusätzlich einmal zu Monat 12.
   - Residuen: QQ-Plots mit schweren Rändern; die Zeit geht linear ein, der Verlauf der Kontrollgruppe beim PDQ-39 ist aber nicht linear.
+- **Besuch als Faktor (explorativ, Skript 05):** setzt keine Zeitabstände voraus; Unterschied Besuch 6 gegen Besuch 1 (glutenfrei minus Kontrolle), p ohne Holm-Korrektur, LRT = Test der gesamten Interaktion Besuch × Gruppe.
+
+  | Zielgröße | Unterschied | 95 %-KI | p | p LRT |
+  |---|---|---|---|---|
+  | PDQ-39 (Punkte) | −6,78 | [−12,18; −1,39] | 0,014 | 0,089 |
+  | Gewicht (kg) | −2,10 | [−3,76; −0,43] | 0,014 | 0,023 |
+  | Fettmasse (kg), ohne TDU_032 Besuch 2 | −2,24 | [−3,91; −0,57] | 0,009 | 0,008 |
+  | Muskelmasse (kg), ohne TDU_032 Besuch 2 | −0,21 | [−1,00; 0,58] | 0,60 | 0,98 |
+
+  - **Fettmasse:** ohne TDU_032 Besuch 2 in allen drei Modellen robust (mit diesem Wert im Faktor-Modell −2,22 [−4,63; 0,19], p = 0,071).
+  - **PDQ-39 und Gewicht:** modellabhängig.
+  - **Muskelmasse:** in keinem Modell ein Unterschied nachweisbar.
 
 ---
 
