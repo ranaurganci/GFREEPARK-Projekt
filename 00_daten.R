@@ -1,6 +1,6 @@
 ## =====================================================================
 ## GFREEPARK - Daten vorbereiten und Hilfsfunktionen
-## ## Wird von allen Analyseskripten geladen (gfreepark_start.R, 02_..., 03_...).
+## Wird von allen Analyseskripten geladen (gfreepark_start.R, 02_..., 03_..., 04_..., 05_...).
 ## =====================================================================
 
 ## Leere Felder und "NA" sind fehlende Werte (keine Nullen!)
