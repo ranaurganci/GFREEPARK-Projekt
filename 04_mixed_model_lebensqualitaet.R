@@ -3,8 +3,9 @@
 ## Veraendert sich die Lebensqualitaet (PDQ-39) ueber 12 Monate in der
 ## glutenfreien Gruppe anders als in der Kontrollgruppe?
 ##
-## EXPLORATIVE ANALYSE. Der PDQ-39 ist ein Selbstbericht, und die Studie
-## war nicht verblindet: Erwartungseffekte sind moeglich.
+## EXPLORATIVE ANALYSE. Der PDQ-39 ist ein Selbstbericht, und die
+## Teilnehmenden kennen ihre Ernaehrung (nur Untersuchende verblindet):
+## Erwartungseffekte sind moeglich.
 ## Hoehere PDQ-39-Werte bedeuten eine schlechtere Lebensqualitaet.
 ## =====================================================================
 

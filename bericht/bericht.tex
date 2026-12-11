@@ -1,0 +1,746 @@
+% GFREEPARK – Projektbericht EBT305
+% Kompilieren mit LuaLaTeX (oder pdfLaTeX), zweimal laufen lassen:
+%   lualatex bericht.tex && lualatex bericht.tex
+% Alles liegt im Ordner bericht/: Abbildungen in abbildungen/ (Kopien aus grafiken/
+% und diagnostik.pdf aus diagnostik_bericht.R), R-Code in code/ (Kopien der Skripte).
+% Der Ordner kann deshalb auch allein kompiliert werden.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={.}}
+
+\graphicspath{{abbildungen/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlist{itemsep=0.2em}
+\setlength{\emergencystretch}{3em}
+
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, frame=single,
+        numbers=left, numberstyle=\tiny\color{gray}, keywordstyle=\color{blue!60!black},
+        commentstyle=\color{green!40!black}, language=R, columns=fullflexible,
+        showstringspaces=false}
+
+\newcommand{\GF}{\mathrm{GF}}
+
+\title{Glutenfreie Ernährung bei Parkinson:\\
+\large Eine statistische Auswertung der GFREEPARK-Längsschnittdaten}
+\author{\begin{tabular}{ccc}
+  Zeynep Rana Urgancı & Şevval Taşdemir & Arda Yılmaz\\[0.3em]
+  Salih Özdemir & Fatih Serdar Saygılı & Kübra Kayacan
+\end{tabular}\\[1.2em]
+\small Projektarbeit im Modul EBT305 Grundlagen der Statistik, WiSe 2026/27\\
+\small Türkisch-Deutsche Universität, Dozentin: Lucie Kretzler}
+\date{17. Dezember 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Wir werten die Längsschnittdaten der GFREEPARK-Studie aus, in der Menschen mit
+Parkinson-Krankheit zwölf Monate lang glutenfrei ernährt wurden ($n=30$) oder ihre
+gewohnte Ernährung beibehielten ($n=27$). Weil mehrere Messungen zu derselben Person
+gehören, verwenden wir entweder einen Wert pro Person (ANCOVA, einfaktorielle ANOVA,
+Spearman-Korrelation) oder ein gemischtes Modell mit einem zufälligen Effekt je Person.
+Für die motorischen Symptome (MDS-UPDRS Teil III) zeigt sich nach zwölf Monaten kein
+Gruppenunterschied (adjustierte Differenz $0{,}20$ Punkte, 95-\%-KI $[-3{,}61;\ 4{,}01]$,
+$p=0{,}92$). Die Fettmasse nimmt in der glutenfreien Gruppe stärker ab als in der
+Kontrollgruppe (etwa $-2{,}3$~kg); dieses Ergebnis ist über drei Modellvarianten stabil,
+sofern ein unplausibler Einzelwert ausgeschlossen wird. Die Muskelmasse bleibt
+unverändert. Für Lebensqualität (PDQ-39, $-6{,}2$ Punkte) und Körpergewicht
+($-2{,}0$~kg) finden wir Hinweise auf einen Vorteil der glutenfreien Ernährung, die
+jedoch von der Modellwahl abhängen. Unabhängig von der Ernährung berichten Personen mit
+längerer Krankheitsdauer mehr motorische Probleme im Alltag, und stärkere motorische
+Symptome gehen mit langsamerem Gehen einher.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+%======================================================================
+\section{Einleitung}
+
+Die Parkinson-Krankheit ist eine fortschreitende neurodegenerative Erkrankung mit
+motorischen Symptomen wie Bradykinese, Rigor und Tremor sowie zahlreichen
+nichtmotorischen Beschwerden~\cite{bloem2021}. Eine Heilung gibt es bisher nicht.
+Deshalb wird auch untersucht, ob Ernährungsformen den Verlauf oder die Lebensqualität
+beeinflussen können. Eine Hypothese lautet, dass Gluten über entzündliche Prozesse im
+Darm zur Symptomatik beitragen könnte; eine glutenfreie Ernährung wäre dann ein
+einfacher, nichtmedikamentöser Ansatz~\cite{gfreepark_register}.
+
+Die GFREEPARK-Studie wurde an
+der Allgemeinen Universitätsklinik Prag durchgeführt und ist im Studienregister
+ClinicalTrials.gov als randomisierte Parallelgruppenstudie registriert, bei der
+Untersuchende und Beurteilende verblindet sind~\cite{gfreepark_register}. Erste Ergebnisse
+wurden auf den Kongressen der International Parkinson and Movement Disorder Society
+vorgestellt~\cite{brozova2023,brozova2024,pasculli2026}. Für die Projektarbeit stellt
+die Kursleitung ein aufbereitetes Datenpaket mit Längsschnittdaten, Zusatzdaten,
+Codebuch und Lesehilfe bereit~\cite{datenpaket}.
+
+Ziel dieser Arbeit ist es, mit den im Kurs behandelten Verfahren~\cite{kretzler2026a,kretzler2026b}
+fünf Fragen zu beantworten:
+\begin{enumerate}
+  \item \textbf{Motorik (Hauptfrage):} Unterscheiden sich die motorischen Symptome
+        (MDS-UPDRS Teil III) nach zwölf Monaten zwischen den Gruppen, wenn der
+        Ausgangswert berücksichtigt wird?
+  \item \textbf{Lebensqualität:} Verändert sich die krankheitsbezogene Lebensqualität
+        (PDQ-39) in der glutenfreien Gruppe anders als in der Kontrollgruppe?
+  \item \textbf{Körperzusammensetzung:} Verändern sich Gewicht, Fettmasse und
+        Muskelmasse unterschiedlich?
+  \item \textbf{Krankheitsdauer:} Unterscheiden sich die motorischen
+        Alltagserfahrungen (MDS-UPDRS Teil II) zwischen Personen mit kurzer, mittlerer
+        und langer Krankheitsdauer?
+  \item \textbf{Motorik und Gehen:} Hängen motorische Symptome und
+        Gehgeschwindigkeit zusammen?
+\end{enumerate}
+Die Fragen 1 bis 3 betreffen die Wirkung der Ernährung, die Fragen 4 und 5 beschreiben
+die Stichprobe zu Studienbeginn.
+
+%======================================================================
+\section{Daten und Methoden}
+
+\subsection{Datenstruktur}
+
+Die Datei \texttt{Laengsschnittdaten.csv} enthält 285 Zeilen und 129 Variablen. Eine
+Zeile entspricht einer Messung, nicht einer Person (Langformat). Die Variable
+\texttt{teilnehmerkennung} verbindet die Messungen derselben Person; zusammen mit
+\texttt{messzeitpunkt} dient sie als Schlüssel zu den Zusatzdaten (286 Zeilen,
+58 Kennungen)~\cite{datenpaket}. Gemäß Codebuch verwenden wir nur Zeilen mit
+\texttt{fuer\_laengsschnitt\_geeignet} $=1$. Diese Auswahlregel entfernt eine doppelt
+erfasste Messung (Person TDU\_036, Besuch~4) und ergibt 284 Messungen von 57 Personen:
+56 Personen mit fünf und eine Person mit vier Messungen.
+
+Gemessen wurde bei den Besuchen 1, 2, 4, 5 und 6. Laut Auswertungsdokumentation entspricht
+dies etwa 0, 1,5, 6, 9 und 12 Monaten; das Codebuch weist jedoch ausdrücklich darauf hin,
+dass die Besuchsnummer kein Monatswert ist und die zeitliche Zuordnung nicht abschließend
+geklärt ist~\cite{datenpaket}. Wir berücksichtigen diese Unsicherheit mit einer
+Sensitivitätsanalyse (Abschnitt~\ref{sec:sens}).
+
+Tabelle~\ref{tab:variablen} zeigt die verwendeten Variablen. Höhere Werte bei MDS-UPDRS
+und PDQ-39 bedeuten jeweils stärkere Beeinträchtigung~\cite{goetz2008,jenkinson1997}.
+Beim PDQ-39 verwenden wir die Rohsumme der acht Bereiche (0--156 Punkte), nicht den
+normierten Gesamtindex.
+
+\begin{table}[H]
+\centering
+\caption{Verwendete Variablen (Angaben laut Codebuch~\cite{datenpaket})}
+\label{tab:variablen}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule
+Variable & Bedeutung & Einheit / Bereich\\
+\midrule
+\texttt{ernaehrungsgruppe} & 0 = Kontrolle, 1 = glutenfreie Ernährung & kategorial\\
+\texttt{mds\_updrs\_teil\_3} & MDS-UPDRS III: motorische Untersuchung & 0--132 Punkte\\
+\texttt{mds\_updrs\_teil\_2} & MDS-UPDRS II: motorische Alltagserfahrungen & 0--52 Punkte\\
+\texttt{pdq39\_rohsumme} & PDQ-39: krankheitsbezogene Lebensqualität (Rohsumme) & 0--156 Punkte\\
+\texttt{gewicht\_kg} & Körpergewicht & kg\\
+\texttt{fettmasse},\newline \texttt{muskelmasse} & Bioimpedanzmessung & kg (laut Dokumentation)\\
+\texttt{krankheitsdauer\_jahre} & Dauer der Erkrankung & Jahre\\
+\texttt{gehgeschwindigkeit\_}\newline\texttt{bevorzugt} & Gehgeschwindigkeit im bevorzugten Tempo & m/s (laut Dokumentation)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fehlende Werte}
+
+Leere Felder und \texttt{NA} sind laut Lesehilfe fehlende Angaben und keine
+Nullen~\cite{datenpaket}. Wir lesen die Daten deshalb mit
+\verb|na.strings = c("", "NA")| ein und ersetzen keinen Wert. Im gesamten Datensatz
+fehlen 16,6\,\% der Zellen, vor allem bei den NMR-Werten und der Zigarettenanzahl, die
+wir nicht verwenden. Die Zielgrößen MDS-UPDRS II und III, PDQ-39 und Gewicht sind
+vollständig (Tabelle~\ref{tab:fehlend}).
+
+\begin{table}[H]
+\centering
+\caption{Fehlende Werte der verwendeten Variablen je Besuch (B) bei 284 Messungen}
+\label{tab:fehlend}
+\small
+\begin{tabular}{@{}lccccc c@{}}
+\toprule
+Variable & B1 & B2 & B4 & B5 & B6 & gesamt\\
+\midrule
+MDS-UPDRS II und III, PDQ-39, Gewicht & 0 & 0 & 0 & 0 & 0 & 0\\
+Fettmasse & 11 & 9 & 0 & 0 & 0 & 20\\
+Muskelmasse & 11 & 9 & 0 & 0 & 1 & 21\\
+Gehgeschwindigkeit & 0 & 3 & 0 & 1 & 0 & 4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fett- und Muskelmasse fehlen nur bei den ersten beiden Besuchen, und zwar in beiden
+Gruppen ähnlich häufig (Besuch~1: Kontrolle 5, glutenfrei 6; Besuch~2: 4 und 5). Eine
+ANCOVA mit Ausgangswert würde hier 11 Personen verlieren. Das gemischte Modell nutzt
+dagegen alle vorhandenen Messungen und liefert unverzerrte Schätzer, wenn die Werte
+zufällig fehlen (\emph{missing at random}, MAR)~\cite{rubin1976}. Diese Annahme lässt
+sich nicht beweisen; die gleichmäßige Verteilung auf beide Gruppen spricht aber nicht
+gegen sie.
+
+\subsection{Statistische Verfahren}
+
+Messungen derselben Person sind abhängig. Eine gewöhnliche ANOVA über alle 284 Zeilen
+würde so tun, als stammten sie von 284 verschiedenen Personen, und zu kleine
+Standardfehler liefern. Wir gehen deshalb zwei Wege: Entweder verwenden wir genau einen
+Wert pro Person, oder wir bilden die Abhängigkeit mit einem zufälligen Effekt je Person
+ab~\cite{kretzler2026b}. Alle Ergebnisse berichten wir mit Effekt und
+95-\%-Konfidenzintervall (KI). Das Signifikanzniveau beträgt $\alpha=0{,}05$.
+
+\paragraph{ANCOVA (Frage 1).}
+Die Gruppen unterscheiden sich zu Studienbeginn zufällig im MDS-UPDRS III
+(18,2 gegenüber 21,0 Punkten). Wir vergleichen daher die Endwerte bei Besuch~6 und
+nehmen den Ausgangswert als Kovariate auf:
+\begin{equation}
+  Y_{i,6} = \beta_0 + \beta_1\, Y_{i,1} + \beta_2\, \GF_i + \varepsilon_i,
+  \qquad \varepsilon_i \sim N(0,\sigma^2),
+\end{equation}
+wobei $\GF_i=1$ die glutenfreie Gruppe kennzeichnet. $\beta_2$ ist der um den
+Ausgangswert bereinigte Gruppenunterschied. Diese Analyse ist bei randomisierten Studien
+mit Ausgangs- und Endmessung effizienter als der Vergleich der Endwerte oder der
+Differenzen~\cite{vickers2001}. Wir prüfen die Annahme paralleler Steigungen mit einem
+Interaktionsterm, die Normalverteilung der Residuen mit QQ-Plot und Shapiro-Wilk-Test
+\cite{shapiro1965} und berechnen zur Absicherung heteroskedastizitätsrobuste
+Standardfehler (HC3)~\cite{long2000,zeileis2004}.
+
+\paragraph{Gemischtes Modell (Fragen 2 und 3).}
+Für die Verläufe nutzen wir alle Besuche. Für Person $i$ zum Zeitpunkt $t_{ij}$
+(in Monaten) lautet das Modell
+\begin{equation}
+  Y_{ij} = \beta_0 + \beta_1\, t_{ij} + \beta_2\, \GF_i + \beta_3\,(t_{ij}\cdot \GF_i)
+           + b_{0i} + \varepsilon_{ij},
+  \qquad b_{0i}\sim N(0,\sigma_b^2),\ \varepsilon_{ij}\sim N(0,\sigma^2).
+\end{equation}
+Der zufällige Achsenabschnitt $b_{0i}$ gibt jeder Person ihr eigenes Grundniveau und
+erklärt so die Abhängigkeit der Messungen~\cite{laird1982,pinheiro2000}. Die Interaktion
+$\beta_3$ beschreibt, wie viel schneller oder langsamer sich die glutenfreie Gruppe pro
+Monat verändert; $12\,\beta_3$ ist der Unterschied der Veränderung nach zwölf Monaten.
+Wir wenden dieses Modell auf PDQ-39, Gewicht, Fettmasse und Muskelmasse an und
+korrigieren die vier $p$-Werte nach Holm~\cite{holm1979}. Weil diese Analysen nicht als
+Hauptfrage geplant waren, verstehen wir sie als explorativ.
+
+\paragraph{Sensitivitätsanalysen.}\label{sec:sens}
+Wir prüfen, ob die Ergebnisse von der Modellwahl abhängen: (a) mit zusätzlicher
+zufälliger Steigung je Person, (b) mit dem Besuch als Faktor statt der linearen Zeit
+in Monaten. Variante (b) braucht keine Annahme über die Abstände zwischen den Besuchen
+und testet die Interaktion Besuch $\times$ Gruppe mit einem Likelihood-Quotienten-Test.
+Außerdem rechnen wir die Modelle für Fett- und Muskelmasse mit und ohne einen
+unplausiblen Messwert (Abschnitt~\ref{sec:tdu}).
+
+\paragraph{Einfaktorielle ANOVA (Frage 4).}
+Mit den Werten von Besuch~1 teilen wir die Krankheitsdauer an ihren Tertilen (4,74 und
+7,87 Jahre) in drei gleich große Gruppen zu je 19 Personen. Die Teststatistik ist
+$F = MS_{\text{zwischen}}/MS_{\text{innerhalb}}$ mit $(k-1,\ n-k)=(2,\ 54)$
+Freiheitsgraden; als Effektstärke berichten wir
+$\eta^2 = SS_{\text{zwischen}}/SS_{\text{gesamt}}$~\cite{kretzler2026a}. Paarvergleiche
+erfolgen mit Tukeys HSD~\cite{tukey1949}. Die Annahmen prüfen wir mit dem
+Bartlett-Test~\cite{bartlett1937} und dem Shapiro-Wilk-Test; zur Absicherung rechnen wir
+Welchs ANOVA~\cite{welch1951} und den Kruskal-Wallis-Test~\cite{kruskal1952}.
+
+\paragraph{Rangkorrelation (Frage 5).}
+Den Zusammenhang zwischen MDS-UPDRS III und Gehgeschwindigkeit bei Besuch~1 messen wir
+mit Spearmans $\rho$~\cite{spearman1904}. Der MDS-UPDRS ist ein Summenpunktwert, und der
+Zusammenhang muss nicht linear sein; die Rangkorrelation setzt weder Normalverteilung
+noch Linearität voraus.
+
+\subsection{Software und Reproduzierbarkeit}
+
+Alle Auswertungen erfolgen in R~4.4.1~\cite{rcore2024} mit den Paketen \texttt{nlme}
+\cite{nlme}, \texttt{sandwich}~\cite{zeileis2004} und \texttt{lmtest}~\cite{zeileis2002}.
+Der Code liegt im GitHub-Repository \texttt{GFREEPARK-Projekt}: \texttt{00\_daten.R}
+bereitet die Daten vor, die Skripte \texttt{02} bis \texttt{05} enthalten je eine
+Fragestellung bzw.\ die Sensitivitätsanalysen und erzeugen alle Abbildungen. Jedes
+Skript läuft in einer frischen R-Sitzung von Anfang bis Ende. Die Datendateien werden
+nicht verändert.
+
+%======================================================================
+\section{Ergebnisse}
+
+\subsection{Stichprobe zu Studienbeginn}
+
+Tabelle~\ref{tab:baseline} beschreibt die 57 Personen bei Besuch~1. Die glutenfreie
+Gruppe ist etwas älter, länger erkrankt und hat höhere motorische Symptomwerte. Keiner
+dieser Unterschiede ist signifikant; beim MoCA liegt der $p$-Wert mit 0,051 jedoch nahe
+an der Grenze. Ein nicht signifikanter Unterschied bedeutet nicht, dass die Gruppen
+gleich sind. Deshalb berücksichtigen wir den Ausgangswert in der Hauptanalyse.
+
+\begin{table}[H]
+\centering
+\caption{Merkmale bei Besuch 1, Mittelwert (Standardabweichung); $p$ aus dem
+Wilcoxon-Rangsummentest}
+\label{tab:baseline}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Merkmal & Kontrolle ($n=27$) & Glutenfrei ($n=30$) & $p$\\
+\midrule
+Alter (Jahre) & 63,8 (6,9) & 65,2 (7,6) & 0,174\\
+Krankheitsdauer (Jahre) & 6,5 (4,1) & 7,9 (4,7) & 0,256\\
+BMI (kg/m²) & 28,6 (5,3) & 26,9 (4,6) & 0,185\\
+Levodopa-Äquivalenzdosis (mg/Tag) & 1029 (399) & 960 (398) & 0,406\\
+MDS-UPDRS III (Punkte) & 18,2 (8,6) & 21,0 (10,5) & 0,325\\
+MoCA (Punkte) & 27,5 (2,3) & 26,3 (2,5) & 0,051\\
+Gehgeschwindigkeit (m/s) & 1,35 (0,30) & 1,33 (0,25) & 0,823\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Motorische Symptome nach zwölf Monaten (ANCOVA)}
+
+Für alle 57 Personen liegen Ausgangs- und Endwert vor. Die Mittelwerte des MDS-UPDRS III
+steigen in der Kontrollgruppe von 18,19 auf 19,19 Punkte und in der glutenfreien Gruppe
+von 21,00 auf 21,77 Punkte. Tabelle~\ref{tab:ancova} zeigt das ANCOVA-Modell.
+
+\begin{table}[H]
+\centering
+\caption{ANCOVA für den MDS-UPDRS III bei Besuch 6 ($n=57$, $R^2=0{,}58$)}
+\label{tab:ancova}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Term & Schätzer & Standardfehler & 95-\%-KI & $p$\\
+\midrule
+Achsenabschnitt & 3,80 & 2,26 & $[-0{,}73;\ 8{,}32]$ & 0,099\\
+Ausgangswert (Besuch 1) & 0,85 & 0,10 & $[0{,}65;\ 1{,}04]$ & $<0{,}001$\\
+Gruppe glutenfrei & 0,20 & 1,90 & $[-3{,}61;\ 4{,}01]$ & 0,917\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Der um den Ausgangswert bereinigte Unterschied beträgt nur 0,20 Punkte; das
+Konfidenzintervall enthält die Null und reicht von einer kleinen Verbesserung bis zu
+einer kleinen Verschlechterung. Die adjustierten Mittelwerte liegen bei 20,44
+(Kontrolle) und 20,64 Punkten (glutenfrei). Der Ausgangswert erklärt den Endwert dagegen
+stark: Ein Punkt mehr zu Beginn bedeutet im Mittel 0,85 Punkte mehr am Ende.
+Abbildung~\ref{fig:ancova} zeigt die zwei nahezu deckungsgleichen Regressionsgeraden.
+
+Die Steigungen sind in beiden Gruppen gleich (Interaktion $F(1,53)=0{,}44$,
+$p=0{,}51$), das additive Modell ist also angemessen. Die Residuen sind leicht
+rechtsschief (Shapiro-Wilk $W=0{,}94$, $p=0{,}006$; Abbildung~\ref{fig:diagnostik}).
+Mit robusten HC3-Standardfehlern bleibt das Ergebnis unverändert ($p=0{,}917$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{ancova.png}
+\caption{MDS-UPDRS III bei Besuch 1 und Besuch 6 mit den parallelen ANCOVA-Geraden}
+\label{fig:ancova}
+\end{figure}
+
+\subsection{Lebensqualität (gemischtes Modell)}
+
+Abbildung~\ref{fig:pdq} zeigt den Verlauf der PDQ-39-Rohsumme. Zu Beginn liegen beide
+Gruppen bei etwa 33 Punkten. In der Kontrollgruppe steigen die Werte ab Besuch~4 wieder
+an, in der glutenfreien Gruppe sinken sie leicht bis Besuch~6. Im Hauptmodell ist die
+Veränderung über zwölf Monate in der glutenfreien Gruppe um 6,18 Punkte günstiger
+(95-\%-KI $[-10{,}79;\ -1{,}56]$, $p=0{,}009$; nach Holm $p=0{,}020$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{pdq39_verlauf.png}
+\caption{PDQ-39-Rohsumme je Besuch und Gruppe (Mittelwert $\pm$ Standardfehler; höher
+bedeutet schlechtere Lebensqualität)}
+\label{fig:pdq}
+\end{figure}
+
+\subsection{Körperzusammensetzung}
+
+Die glutenfreie Gruppe verliert im Hauptmodell über zwölf Monate 2,01~kg mehr Gewicht
+als die Kontrollgruppe (95-\%-KI $[-3{,}45;\ -0{,}58]$, $p=0{,}006$) und 2,96~kg mehr
+Fettmasse ($[-5{,}02;\ -0{,}90]$, $p=0{,}005$). Bei der Muskelmasse gibt es keinen
+Unterschied ($+0{,}19$~kg, $[-0{,}83;\ 1{,}21]$, $p=0{,}72$). Nach der Holm-Korrektur
+bleiben PDQ-39, Gewicht und Fettmasse signifikant ($p=0{,}020$), die Muskelmasse nicht
+($p=0{,}72$). Abbildung~\ref{fig:koerper} zeigt, dass sich der Gewichts- und Fettverlust
+vor allem bis Besuch~4 vollzieht.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+  \includegraphics[width=\textwidth]{gewicht_aenderung.png}
+  \caption{Gewicht}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.49\textwidth}
+  \includegraphics[width=\textwidth]{fett_aenderung.png}
+  \caption{Fettmasse (ohne TDU\_032, Besuch 2; $n=46$)}
+\end{subfigure}
+\caption{Änderung gegenüber Besuch 1 (Mittelwert $\pm$ Standardfehler)}
+\label{fig:koerper}
+\end{figure}
+
+\subsection{Plausibilitätsprüfung: ein auffälliger Messwert}\label{sec:tdu}
+
+Bei der Prüfung der Einzelverläufe fällt Person TDU\_032 (glutenfreie Gruppe) bei
+Besuch~2 auf: Die Fettmasse beträgt 47,8~kg statt 9--15~kg bei den übrigen Besuchen,
+die Muskelmasse 20,2~kg statt 38--39~kg, während das Gewicht stabil bleibt
+(Abbildung~\ref{fig:tdu}). Ein solcher Wechsel innerhalb weniger Wochen ist
+physiologisch nicht plausibel; wahrscheinlich handelt es sich um einen Mess- oder
+Übertragungsfehler. Wir verändern die Datendatei nicht, sondern rechnen die Modelle für
+Fett- und Muskelmasse zusätzlich ohne diesen einen Wert. Die Fettmasse sinkt dann um
+2,28~kg ($[-3{,}72;\ -0{,}84]$, $p=0{,}002$), die Muskelmasse bleibt unverändert
+($-0{,}19$~kg, $[-0{,}86;\ 0{,}48]$, $p=0{,}57$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{tdu032.png}
+\caption{Fett- und Muskelmasse aller Personen (grau) und der Person TDU\_032 (rot)}
+\label{fig:tdu}
+\end{figure}
+
+\subsection{Sensitivität gegenüber der Modellwahl}
+
+Tabelle~\ref{tab:sens} und Abbildung~\ref{fig:forest} vergleichen die drei
+Modellvarianten. Die Punktschätzer ändern sich kaum, die Konfidenzintervalle jedoch
+deutlich.
+
+\begin{table}[H]
+\centering
+\caption{Unterschied der Veränderung (glutenfrei minus Kontrolle) in drei Modellen.
+Haupt- und Steigungsmodell: nach 12 Monaten; Faktormodell: Besuch 6 gegenüber Besuch 1.
+LRT: Likelihood-Quotienten-Test der Interaktion Besuch $\times$ Gruppe. Ohne Ausreißer: ohne TDU\_032, Besuch 2.}
+\label{tab:sens}
+\footnotesize
+\begin{tabular}{@{}llrcc@{}}
+\toprule
+Zielgröße & Modell & Unterschied & 95-\%-KI & $p$\\
+\midrule
+PDQ-39 (Punkte) & Haupt & $-6{,}18$ & $[-10{,}79;\ -1{,}56]$ & 0,009\\
+ & zufällige Steigung & $-6{,}13$ & $[-12{,}40;\ 0{,}14]$ & 0,055\\
+ & Besuch als Faktor & $-6{,}78$ & $[-12{,}18;\ -1{,}39]$ & 0,014 (LRT 0,089)\\
+\addlinespace
+Gewicht (kg) & Haupt & $-2{,}01$ & $[-3{,}45;\ -0{,}58]$ & 0,006\\
+ & zufällige Steigung & $-2{,}00$ & $[-4{,}33;\ 0{,}33]$ & 0,092\\
+ & Besuch als Faktor & $-2{,}10$ & $[-3{,}76;\ -0{,}43]$ & 0,014 (LRT 0,023)\\
+\addlinespace
+Fettmasse (kg), alle Werte & Haupt & $-2{,}96$ & $[-5{,}02;\ -0{,}90]$ & 0,005\\
+ & zufällige Steigung & $-2{,}94$ & $[-5{,}47;\ -0{,}42]$ & 0,023\\
+ & Besuch als Faktor & $-2{,}22$ & $[-4{,}63;\ 0{,}19]$ & 0,071 (LRT 0,024)\\
+\addlinespace
+Fettmasse (kg), ohne Ausreißer & Haupt & $-2{,}28$ & $[-3{,}72;\ -0{,}84]$ & 0,002\\
+ & zufällige Steigung & $-2{,}30$ & $[-4{,}26;\ -0{,}34]$ & 0,021\\
+ & Besuch als Faktor & $-2{,}24$ & $[-3{,}91;\ -0{,}57]$ & 0,009 (LRT 0,008)\\
+\addlinespace
+Muskelmasse (kg), ohne Ausreißer & Haupt & $-0{,}19$ & $[-0{,}86;\ 0{,}48]$ & 0,57\\
+ & zufällige Steigung & $-0{,}08$ & $[-0{,}93;\ 0{,}77]$ & 0,85\\
+ & Besuch als Faktor & $-0{,}21$ & $[-1{,}00;\ 0{,}58]$ & 0,60 (LRT 0,98)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Der Rückgang der Fettmasse ist ohne den unplausiblen Wert in allen drei Modellen
+signifikant und damit das stabilste Ergebnis. Mit dem Wert verfehlt das Faktormodell
+knapp die Signifikanz, was zeigt, wie stark ein einzelner Fehler bei 57 Personen wirken
+kann. Für PDQ-39 und Gewicht überdeckt das Intervall im Modell mit zufälliger Steigung
+die Null; beim PDQ-39 ist zudem der globale Test der Interaktion im Faktormodell nicht
+signifikant ($p=0{,}089$). Diese beiden Ergebnisse hängen also von der Modellwahl ab.
+Die Muskelmasse unterscheidet sich in keinem Modell. Ein Likelihood-Quotienten-Test
+spricht beim PDQ-39 und beim Gewicht für das Modell mit zufälliger Steigung, also dafür,
+dass sich die Personen unterschiedlich schnell verändern.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{forest.png}
+\caption{Unterschied glutenfrei minus Kontrolle mit 95-\%-KI in drei Modellvarianten
+(Fett- und Muskelmasse ohne TDU\_032, Besuch 2)}
+\label{fig:forest}
+\end{figure}
+
+\subsection{Krankheitsdauer und motorische Alltagserfahrungen (ANOVA)}
+
+Der MDS-UPDRS II steigt mit der Krankheitsdauer: Mittelwert (SD) 6,47 (5,22) bei kurzer,
+8,58 (5,09) bei mittlerer und 11,53 (4,83) Punkte bei langer Dauer
+(Abbildung~\ref{fig:anova}). Die ANOVA ist signifikant, $F(2,54)=4{,}80$, $p=0{,}012$;
+die Krankheitsdauer erklärt $\eta^2=0{,}15$ der Streuung. Tabelle~\ref{tab:tukey} zeigt,
+dass sich nur die Gruppen mit langer und kurzer Dauer unterscheiden.
+
+\begin{table}[H]
+\centering
+\caption{Paarvergleiche nach Tukey (MDS-UPDRS II, Besuch 1)}
+\label{tab:tukey}
+\small
+\begin{tabular}{@{}lrcc@{}}
+\toprule
+Vergleich & Differenz & 95-\%-KI & $p_{\text{adj}}$\\
+\midrule
+mittel -- kurz & 2,11 & $[-1{,}84;\ 6{,}06]$ & 0,410\\
+lang -- kurz & 5,05 & $[1{,}10;\ 9{,}00]$ & 0,009\\
+lang -- mittel & 2,95 & $[-1{,}00;\ 6{,}90]$ & 0,180\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Die Varianzen sind homogen (Bartlett $p=0{,}95$). Die Residuen weichen leicht von der
+Normalverteilung ab (Shapiro-Wilk $p=0{,}017$), doch Welchs ANOVA ($p=0{,}014$) und der
+Kruskal-Wallis-Test ($\chi^2(2)=10{,}14$, $p=0{,}006$) führen zum selben Ergebnis.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{anova_boxplot.png}
+\caption{MDS-UPDRS II bei Besuch 1 nach Drittel der Krankheitsdauer}
+\label{fig:anova}
+\end{figure}
+
+\subsection{Motorische Symptome und Gehgeschwindigkeit}
+
+Bei Besuch~1 hängen MDS-UPDRS III und bevorzugte Gehgeschwindigkeit schwach bis mäßig
+negativ zusammen (Spearman $\rho=-0{,}33$, $p=0{,}013$, $n=57$;
+Abbildung~\ref{fig:spearman}): Personen mit stärkeren motorischen Symptomen gehen im
+Mittel langsamer. Die Punkte streuen jedoch stark, und eine Korrelation erlaubt keinen
+Schluss auf Ursache und Wirkung.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{spearman.png}
+\caption{MDS-UPDRS III und bevorzugte Gehgeschwindigkeit bei Besuch 1}
+\label{fig:spearman}
+\end{figure}
+
+%======================================================================
+\section{Diskussion}
+
+\paragraph{Einordnung.}
+Die glutenfreie Ernährung verändert die motorischen Symptome in unseren Daten nicht.
+Das Konfidenzintervall der ANCOVA schließt einen größeren Nutzen ebenso aus wie einen
+größeren Schaden. Dieses Ergebnis stimmt mit den Kongressberichten der Studiengruppe
+überein, die ebenfalls keine signifikante Wirkung auf die Motorik, aber Hinweise auf
+eine bessere Lebensqualität beschreiben~\cite{brozova2024,pasculli2026}. Auch unsere
+Schätzung für den PDQ-39 weist in diese Richtung. Sie hängt allerdings von der
+Modellwahl ab und sollte deshalb als Hinweis, nicht als Nachweis gelesen werden.
+
+Der Rückgang der Fettmasse bei gleichbleibender Muskelmasse ist unser stabilstes
+Ergebnis. Er ist plausibel, weil eine Ernährungsumstellung häufig mit einer geringeren
+Energieaufnahme einhergeht. Ob die verbesserte Lebensqualität mit dem Gewichtsverlust
+zusammenhängt, haben wir nicht untersucht.
+
+\paragraph{Grenzen.}
+\begin{itemize}
+  \item \textbf{Stichprobengröße:} Mit 57 Personen sind die Konfidenzintervalle breit;
+        kleine Effekte können wir weder nachweisen noch ausschließen.
+  \item \textbf{Verblindung:} Laut Studienregister sind Untersuchende und Beurteilende
+        verblindet~\cite{gfreepark_register}. Die Teilnehmenden kennen ihre Ernährung
+        jedoch zwangsläufig. Beim PDQ-39 als Selbstbericht können Erwartungen das
+        Ergebnis beeinflussen.
+  \item \textbf{Ausgangsunterschiede:} Trotz Randomisierung unterscheiden sich die
+        Gruppen zu Beginn zufällig. Die ANCOVA gleicht nur den gemessenen Ausgangswert
+        aus.
+  \item \textbf{Zeitachse:} Die Zuordnung der Besuche zu Monaten ist laut Codebuch nicht
+        abschließend geklärt~\cite{datenpaket}. Das Faktormodell zeigt, dass unsere
+        Hauptaussagen nicht von dieser Annahme abhängen. Der Verlauf der Kontrollgruppe
+        beim PDQ-39 ist zudem nicht linear, was das lineare Zeitmodell nur grob abbildet.
+  \item \textbf{Multiples Testen:} Wir haben vier Zielgrößen in drei Modellen geprüft.
+        Die Holm-Korrektur gilt nur für das Hauptmodell; die Sensitivitätsanalysen sind
+        nicht korrigiert und dienen allein der Einordnung.
+  \item \textbf{Messung:} Die Einheiten der Bioimpedanzwerte sind laut Codebuch noch
+        zu bestätigen~\cite{datenpaket}, und die Methode reagiert empfindlich auf
+        Messbedingungen wie den Flüssigkeitshaushalt~\cite{kyle2004}. Ein Wert war
+        offensichtlich fehlerhaft.
+  \item \textbf{Modellannahmen:} Die Residuen sind in mehreren Modellen nicht ganz
+        normalverteilt (Abbildung~\ref{fig:diagnostik}). Robuste und
+        nichtparametrische Verfahren bestätigen die Ergebnisse von ANCOVA und ANOVA;
+        für die gemischten Modelle haben wir keine robuste Variante gerechnet.
+  \item \textbf{Querschnitt:} Fragen 4 und 5 beruhen nur auf Besuch~1 und beschreiben
+        Zusammenhänge, keine Ursachen.
+\end{itemize}
+
+%======================================================================
+\section{Fazit}
+
+\begin{enumerate}
+  \item \textbf{Motorik:} Nach zwölf Monaten unterscheiden sich die motorischen Symptome
+        nicht zwischen den Gruppen (MDS-UPDRS III: $+0{,}20$ Punkte, $p=0{,}92$).
+  \item \textbf{Körper:} Die glutenfreie Gruppe verliert etwa 2,3~kg Fettmasse mehr als
+        die Kontrollgruppe, die Muskelmasse bleibt gleich. Dieses Ergebnis ist über alle
+        Modellvarianten stabil, sofern der unplausible Wert ausgeschlossen wird.
+  \item \textbf{Lebensqualität und Gewicht:} Es gibt Hinweise auf eine Verbesserung
+        (PDQ-39: $-6{,}2$ Punkte; Gewicht: $-2{,}0$~kg), die jedoch von der Modellwahl
+        abhängen und explorativ bleiben.
+  \item \textbf{Stichprobe:} Längere Krankheitsdauer geht mit mehr motorischen Problemen
+        im Alltag einher, stärkere motorische Symptome mit langsamerem Gehen.
+\end{enumerate}
+
+Methodisch zeigt die Arbeit, wie wichtig es ist, die Abhängigkeit wiederholter Messungen
+zu berücksichtigen, fehlende Werte nicht durch Nullen zu ersetzen und Ergebnisse mit
+Sensitivitätsanalysen und einer Plausibilitätsprüfung der Rohdaten abzusichern. Offene
+Punkte, etwa die Klärung des auffälligen Messwerts und der Zeitachse, sollten mit der
+Studienleitung geklärt werden.
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{bartlett1937}
+Bartlett, M.\,S. (1937). Properties of sufficiency and statistical tests.
+\emph{Proceedings of the Royal Society of London, Series A}, 160(901), 268--282.
+
+\bibitem{bloem2021}
+Bloem, B.\,R., Okun, M.\,S. \& Klein, C. (2021). Parkinson's disease.
+\emph{The Lancet}, 397(10291), 2284--2303.
+
+\bibitem{brozova2023}
+Brozova, H., Polakova, K., Fialova, M., Gentileova, T., Rusz, J. \& Funda, D. (2023).
+Gluten-free diet in Parkinson's disease patients -- feasibility, safety and preliminary
+results [Abstract 1374]. \emph{Movement Disorders}, 38(Suppl.~1).
+\url{https://www.mdsabstracts.org/abstract/gluten-free-diet-in-parkinsons-disease-patients-feasibility-safety-and-preliminary-results/}
+
+\bibitem{brozova2024}
+Brožová, H., Poláková, K., Gentileová, T., Fialová, M., Kubjatková, M., Rusz, J.,
+Sap, M., Kuzma, M., Pelantová, H., Jandová, M. \& Funda, D. (2024). Long term
+evaluation of gluten-free diet in Parkinson's disease patients [Abstract].
+\emph{Movement Disorders}, 39(Suppl.~1).
+\url{https://www.mdsabstracts.org/abstract/long-term-evaluation-of-gluten-free-diet-in-parkinsons-disease-patients/}
+
+\bibitem{datenpaket}
+GFREEPARK-Datenpaket für die Projektarbeit (2026): \texttt{Laengsschnittdaten.csv},
+\texttt{Zusatzdaten.csv}, \texttt{Codebuch.csv}, \texttt{LIESMICH.txt} und
+\texttt{GFREEPARK\_Datenpaket.xlsx}. Bereitgestellt im Modul EBT305, Türkisch-Deutsche
+Universität.
+
+\bibitem{gfreepark_register}
+General University Hospital, Prague (2022). \emph{The Effect of Gluten-free Diet on
+Clinical Symptoms, Immune Parameters and Metabolome in Neurodegenerative Diseases With
+Alfa-synucleinopathy (GFREEPARK)}. ClinicalTrials.gov, NCT05238545.
+\url{https://clinicaltrials.gov/study/NCT05238545}
+
+\bibitem{goetz2008}
+Goetz, C.\,G., Tilley, B.\,C., Shaftman, S.\,R. et al. (2008). Movement Disorder
+Society-sponsored revision of the Unified Parkinson's Disease Rating Scale (MDS-UPDRS):
+Scale presentation and clinimetric testing results. \emph{Movement Disorders}, 23(15),
+2129--2170.
+
+\bibitem{holm1979}
+Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+\emph{Scandinavian Journal of Statistics}, 6(2), 65--70.
+
+\bibitem{jenkinson1997}
+Jenkinson, C., Fitzpatrick, R., Peto, V., Greenhall, R. \& Hyman, N. (1997). The
+Parkinson's Disease Questionnaire (PDQ-39): development and validation of a
+Parkinson's disease summary index score. \emph{Age and Ageing}, 26(5), 353--357.
+
+\bibitem{kretzler2026a}
+Kretzler, L. (2026a). \emph{ANOVA: Grundlagen}. Vorlesungsfolien, EBT305 Grundlagen der
+Statistik, Türkisch-Deutsche Universität.
+
+\bibitem{kretzler2026b}
+Kretzler, L. (2026b). \emph{ANOVA: Fortsetzung} (Kontraste, ANCOVA, Messwiederholung).
+Vorlesungsfolien, EBT305 Grundlagen der Statistik, Türkisch-Deutsche Universität.
+
+\bibitem{kruskal1952}
+Kruskal, W.\,H. \& Wallis, W.\,A. (1952). Use of ranks in one-criterion variance
+analysis. \emph{Journal of the American Statistical Association}, 47(260), 583--621.
+
+\bibitem{kyle2004}
+Kyle, U.\,G., Bosaeus, I., De Lorenzo, A.\,D. et al. (2004). Bioelectrical impedance
+analysis -- part I: review of principles and methods. \emph{Clinical Nutrition}, 23(5),
+1226--1243.
+
+\bibitem{laird1982}
+Laird, N.\,M. \& Ware, J.\,H. (1982). Random-effects models for longitudinal data.
+\emph{Biometrics}, 38(4), 963--974.
+
+\bibitem{long2000}
+Long, J.\,S. \& Ervin, L.\,H. (2000). Using heteroscedasticity consistent standard
+errors in the linear regression model. \emph{The American Statistician}, 54(3),
+217--224.
+
+\bibitem{pasculli2026}
+Pasculli, L. (2026, 6.~Oktober). 12-month gluten-free diet linked to cognitive,
+quality-of-life improvements in Parkinson disease. \emph{NeurologyLive}. Bericht über
+Late-Breaking-Abstract LBA~14 (Brozova et al.), MDS Congress 2026, Seoul.
+\url{https://www.neurologylive.com/view/12-month-gluten-free-diet-linked-cognitive-quality-life-improvements-pd}
+
+\bibitem{pinheiro2000}
+Pinheiro, J.\,C. \& Bates, D.\,M. (2000). \emph{Mixed-Effects Models in S and S-PLUS}.
+New York: Springer.
+
+\bibitem{nlme}
+Pinheiro, J., Bates, D. \& R Core Team (2024). \emph{nlme: Linear and Nonlinear Mixed
+Effects Models}. R-Paket. \url{https://CRAN.R-project.org/package=nlme}
+
+\bibitem{rcore2024}
+R Core Team (2024). \emph{R: A Language and Environment for Statistical Computing},
+Version 4.4.1. Wien: R Foundation for Statistical Computing.
+\url{https://www.R-project.org/}
+
+\bibitem{rubin1976}
+Rubin, D.\,B. (1976). Inference and missing data. \emph{Biometrika}, 63(3), 581--592.
+
+\bibitem{shapiro1965}
+Shapiro, S.\,S. \& Wilk, M.\,B. (1965). An analysis of variance test for normality
+(complete samples). \emph{Biometrika}, 52(3/4), 591--611.
+
+\bibitem{spearman1904}
+Spearman, C. (1904). The proof and measurement of association between two things.
+\emph{The American Journal of Psychology}, 15(1), 72--101.
+
+\bibitem{tukey1949}
+Tukey, J.\,W. (1949). Comparing individual means in the analysis of variance.
+\emph{Biometrics}, 5(2), 99--114.
+
+\bibitem{vickers2001}
+Vickers, A.\,J. \& Altman, D.\,G. (2001). Analysing controlled trials with baseline and
+follow up measurements. \emph{BMJ}, 323(7321), 1123--1124.
+
+\bibitem{welch1951}
+Welch, B.\,L. (1951). On the comparison of several mean values: an alternative
+approach. \emph{Biometrika}, 38(3/4), 330--336.
+
+\bibitem{zeileis2002}
+Zeileis, A. \& Hothorn, T. (2002). Diagnostic checking in regression relationships.
+\emph{R News}, 2(3), 7--10.
+
+\bibitem{zeileis2004}
+Zeileis, A. (2004). Econometric computing with HC and HAC covariance matrix estimators.
+\emph{Journal of Statistical Software}, 11(10), 1--17.
+
+\end{thebibliography}
+
+%======================================================================
+\clearpage
+\appendix
+\section{Modelldiagnostik}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{diagnostik.pdf}
+\caption{QQ-Plots und Residuen gegen angepasste Werte für ANCOVA, ANOVA und das
+gemischte Modell für den PDQ-39 (erzeugt mit \texttt{bericht/diagnostik\_bericht.R})}
+\label{fig:diagnostik}
+\end{figure}
+
+\section{R-Code}
+
+Die vollständigen Skripte liegen im Repository. Hier sind die Datenvorbereitung und die
+Analyseskripte abgedruckt.
+
+\subsection*{00\_daten.R}
+\lstinputlisting{code/00_daten.R}
+\subsection*{02\_ancova\_updrs.R}
+\lstinputlisting{code/02_ancova_updrs.R}
+\subsection*{03\_anova\_updrs2\_krankheitsdauer.R}
+\lstinputlisting{code/03_anova_updrs2_krankheitsdauer.R}
+\subsection*{04\_mixed\_model\_lebensqualitaet.R}
+\lstinputlisting{code/04_mixed_model_lebensqualitaet.R}
+\subsection*{05\_sensitivitaet\_und\_grafiken.R}
+\lstinputlisting{code/05_sensitivitaet_und_grafiken.R}
+
+\end{document}
