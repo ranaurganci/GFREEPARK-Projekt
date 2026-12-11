@@ -70,8 +70,9 @@ Für die motorischen Symptome (MDS-UPDRS Teil III) zeigt sich nach zwölf Monate
 Gruppenunterschied (adjustierte Differenz $0{,}20$ Punkte, 95-\%-KI $[-3{,}61;\ 4{,}01]$,
 $p=0{,}92$). Die Fettmasse nimmt in der glutenfreien Gruppe stärker ab als in der
 Kontrollgruppe (etwa $-2{,}3$~kg); dieses Ergebnis ist über drei Modellvarianten stabil,
-sofern ein unplausibler Einzelwert ausgeschlossen wird. Die Muskelmasse bleibt
-unverändert. Für Lebensqualität (PDQ-39, $-6{,}2$ Punkte) und Körpergewicht
+sofern ein unplausibler Einzelwert ausgeschlossen wird (gemessen an
+unkorrigierten $p$-Werten). Bei der Muskelmasse ist kein Unterschied
+nachweisbar. Für Lebensqualität (PDQ-39, $-6{,}2$ Punkte) und Körpergewicht
 ($-2{,}0$~kg) finden wir Hinweise auf einen Vorteil der glutenfreien Ernährung, die
 jedoch von der Modellwahl abhängen. Unabhängig von der Ernährung berichten Personen mit
 längerer Krankheitsdauer mehr motorische Probleme im Alltag, und stärkere motorische
@@ -398,7 +399,7 @@ die Muskelmasse 20,2~kg statt 38--39~kg, während das Gewicht stabil bleibt
 physiologisch nicht plausibel; wahrscheinlich handelt es sich um einen Mess- oder
 Übertragungsfehler. Wir verändern die Datendatei nicht, sondern rechnen die Modelle für
 Fett- und Muskelmasse zusätzlich ohne diesen einen Wert. Die Fettmasse sinkt dann um
-2,28~kg ($[-3{,}72;\ -0{,}84]$, $p=0{,}002$), die Muskelmasse bleibt unverändert
+2,28~kg ($[-3{,}72;\ -0{,}84]$, $p=0{,}002$), bei der Muskelmasse ist kein Unterschied nachweisbar
 ($-0{,}19$~kg, $[-0{,}86;\ 0{,}48]$, $p=0{,}57$).
 
 \begin{figure}[H]
@@ -454,9 +455,14 @@ knapp die Signifikanz, was zeigt, wie stark ein einzelner Fehler bei 57 Personen
 kann. Für PDQ-39 und Gewicht überdeckt das Intervall im Modell mit zufälliger Steigung
 die Null; beim PDQ-39 ist zudem der globale Test der Interaktion im Faktormodell nicht
 signifikant ($p=0{,}089$). Diese beiden Ergebnisse hängen also von der Modellwahl ab.
-Die Muskelmasse unterscheidet sich in keinem Modell. Ein Likelihood-Quotienten-Test
-spricht beim PDQ-39 und beim Gewicht für das Modell mit zufälliger Steigung, also dafür,
-dass sich die Personen unterschiedlich schnell verändern.
+Bei der Muskelmasse ist in keinem Modell ein Unterschied nachweisbar. Ein
+Likelihood-Quotienten-Test spricht beim PDQ-39 und beim Gewicht ($p<0{,}001$) sowie bei
+der Fettmasse (alle Werte, $p=0{,}014$) für das Modell mit zufälliger Steigung, also
+dafür, dass sich die Personen unterschiedlich schnell verändern. Korrigiert man in diesem
+besser passenden Modell die vier $p$-Werte nach Holm (alle Werte), ist keiner der
+Unterschiede mehr signifikant (PDQ-39: $p=0{,}17$; Gewicht: $p=0{,}18$; Fettmasse:
+$p=0{,}090$; Muskelmasse: $p=0{,}67$). Alle diese Befunde sind daher als explorativ zu
+verstehen.
 
 \begin{figure}[H]
 \centering
@@ -520,16 +526,18 @@ Schluss auf Ursache und Wirkung.
 \section{Diskussion}
 
 \paragraph{Einordnung.}
-Die glutenfreie Ernährung verändert die motorischen Symptome in unseren Daten nicht.
-Das Konfidenzintervall der ANCOVA schließt einen größeren Nutzen ebenso aus wie einen
-größeren Schaden. Dieses Ergebnis stimmt mit den Kongressberichten der Studiengruppe
-überein, die ebenfalls keine signifikante Wirkung auf die Motorik, aber Hinweise auf
-eine bessere Lebensqualität beschreiben~\cite{brozova2024,pasculli2026}. Auch unsere
+Für die motorischen Symptome ist in unseren Daten kein Effekt der glutenfreien Ernährung
+nachweisbar. Das Konfidenzintervall der ANCOVA reicht von $-3{,}6$ bis $+4{,}0$ Punkten;
+kleine bis moderate Unterschiede in beide Richtungen sind damit nicht ausgeschlossen.
+Dieses Ergebnis stimmt mit den Kongressberichten der Studiengruppe überein, die nach
+zwölf Monaten ebenfalls keine signifikante Wirkung auf die Motorik
+beschreiben~\cite{brozova2024,pasculli2026}. Ein neuerer Bericht nennt zudem eine
+bessere Lebensqualität~\cite{pasculli2026}. Auch unsere
 Schätzung für den PDQ-39 weist in diese Richtung. Sie hängt allerdings von der
 Modellwahl ab und sollte deshalb als Hinweis, nicht als Nachweis gelesen werden.
 
-Der Rückgang der Fettmasse bei gleichbleibender Muskelmasse ist unser stabilstes
-Ergebnis. Er ist plausibel, weil eine Ernährungsumstellung häufig mit einer geringeren
+Der Rückgang der Fettmasse, ohne nachweisbaren Unterschied bei der Muskelmasse, ist
+unser stabilstes Ergebnis. Er ist plausibel, weil eine Ernährungsumstellung häufig mit einer geringeren
 Energieaufnahme einhergeht. Ob die verbesserte Lebensqualität mit dem Gewichtsverlust
 zusammenhängt, haben wir nicht untersucht.
 
@@ -549,8 +557,9 @@ zusammenhängt, haben wir nicht untersucht.
         Hauptaussagen nicht von dieser Annahme abhängen. Der Verlauf der Kontrollgruppe
         beim PDQ-39 ist zudem nicht linear, was das lineare Zeitmodell nur grob abbildet.
   \item \textbf{Multiples Testen:} Wir haben vier Zielgrößen in drei Modellen geprüft.
-        Die Holm-Korrektur gilt nur für das Hauptmodell; die Sensitivitätsanalysen sind
-        nicht korrigiert und dienen allein der Einordnung.
+        Die Holm-Korrektur berichten wir für das Hauptmodell und das Steigungsmodell;
+        die übrigen $p$-Werte der Sensitivitätsanalysen sind nicht korrigiert und dienen
+        allein der Einordnung.
   \item \textbf{Messung:} Die Einheiten der Bioimpedanzwerte sind laut Codebuch noch
         zu bestätigen~\cite{datenpaket}, und die Methode reagiert empfindlich auf
         Messbedingungen wie den Flüssigkeitshaushalt~\cite{kyle2004}. Ein Wert war
@@ -567,11 +576,13 @@ zusammenhängt, haben wir nicht untersucht.
 \section{Fazit}
 
 \begin{enumerate}
-  \item \textbf{Motorik:} Nach zwölf Monaten unterscheiden sich die motorischen Symptome
-        nicht zwischen den Gruppen (MDS-UPDRS III: $+0{,}20$ Punkte, $p=0{,}92$).
+  \item \textbf{Motorik:} Nach zwölf Monaten ist bei den motorischen Symptomen kein
+        Unterschied zwischen den Gruppen nachweisbar (MDS-UPDRS III: $+0{,}20$ Punkte,
+        $p=0{,}92$).
   \item \textbf{Körper:} Die glutenfreie Gruppe verliert etwa 2,3~kg Fettmasse mehr als
-        die Kontrollgruppe, die Muskelmasse bleibt gleich. Dieses Ergebnis ist über alle
-        Modellvarianten stabil, sofern der unplausible Wert ausgeschlossen wird.
+        die Kontrollgruppe, bei der Muskelmasse ist kein Unterschied nachweisbar. Der
+        Fettrückgang ist über alle Modellvarianten stabil, sofern der unplausible Wert
+        ausgeschlossen wird (gemessen an unkorrigierten $p$-Werten).
   \item \textbf{Lebensqualität und Gewicht:} Es gibt Hinweise auf eine Verbesserung
         (PDQ-39: $-6{,}2$ Punkte; Gewicht: $-2{,}0$~kg), die jedoch von der Modellwahl
         abhängen und explorativ bleiben.
