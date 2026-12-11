@@ -53,3 +53,10 @@ rsconnect/
 src/*.o
 src/*.so
 src/*.dll
+
+# LaTeX-Hilfsdateien im Bericht
+bericht/*.aux
+bericht/*.log
+bericht/*.toc
+bericht/*.out
+bericht/*.synctex.gz
