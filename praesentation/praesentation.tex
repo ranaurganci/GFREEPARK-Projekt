@@ -1,0 +1,260 @@
+% =====================================================================
+% GFREEPARK - Projektvorstellung (LaTeX Beamer)
+% Mit pdfLaTeX zweimal kompilieren. Benoetigt die Ordner bilder/ und notizen/.
+% Masseinheit: 960 x 540 bp, gemessen von der linken oberen Ecke.
+% =====================================================================
+\documentclass[12pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{tgheros}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\geometry{paperwidth=960bp,paperheight=540bp}
+\renewcommand{\familydefault}{\sfdefault}
+\setbeamertemplate{navigation symbols}{}
+% Fuer Sprechernotizen neben den Folien die folgende Zeile aktivieren:
+% \setbeameroption{show notes on second screen=right}
+
+% ---- Farben ----------------------------------------------------------
+\definecolor{dunkel}{HTML}{1F2A37}
+\definecolor{blau}{HTML}{2B5C8A}
+\definecolor{gelb}{HTML}{F2C14E}
+\definecolor{creme}{HTML}{F5F4EF}
+\definecolor{hellblau}{HTML}{E8EDF1}
+\definecolor{karte}{HTML}{FBFBF8}
+\definecolor{grau}{HTML}{4B5565}
+\definecolor{strich}{HTML}{8A94A3}
+\definecolor{linie}{HTML}{DADCDD}
+\setbeamercolor{normal text}{fg=dunkel,bg=creme}
+
+% ---- Bausteine -------------------------------------------------------
+\newcommand{\groesse}[1]{\fontsize{#1}{\dimexpr#1*13/10\relax}\selectfont}
+\newcommand{\serif}{\fontfamily{qcs}\selectfont}
+% \an{x}{y}{Breite}{Inhalt}
+\newcommand{\an}[4]{\tikz[remember picture,overlay]\node[anchor=north west,inner sep=0pt,
+  text width=#3bp,align=flush left] at ([xshift=#1bp,yshift=-#2bp]current page.north west) {\spaceskip=0pt\relax #4\par};}
+% \kasten{x}{y}{Breite}{Hoehe}{Farbe}
+\newcommand{\kasten}[5]{\tikz[remember picture,overlay]\fill[#5,rounded corners=\ifdim#3bp<10bp 0pt\else 6bp\fi]
+  ([xshift=#1bp,yshift=-#2bp]current page.north west) rectangle ++(#3bp,-#4bp);}
+% \kopf{Rubrik}{Titel}
+\newcommand{\kopf}[2]{%
+  \an{64}{64}{850}{\groesse{12bp}\bfseries\color{blau}\MakeUppercase{#1}}%
+  \an{64}{86}{880}{\serif\bfseries\groesse{32bp}#2}}
+% \fakt{y}{Strichfarbe}{Hoehe}{Ueberschrift}{Text}   (rechte Spalte)
+\newcommand{\fakt}[5]{%
+  \kasten{566}{#1}{3}{#3}{#2}%
+  \an{582}{#1}{318}{{\bfseries\groesse{21bp}#4\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}#5\par}}}
+\newcommand{\notiz}[1]{\note{\groesse{16bp}\input{notizen/#1}}}
+
+\begin{document}
+
+% ---- 1 Titel ---------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=dunkel}
+\begin{frame}[plain]
+\color{creme}
+\an{64}{66}{850}{\groesse{12bp}\bfseries\color{gelb}EBT305 GRUNDLAGEN DER STATISTIK $\cdot$ WISE 2026/27}
+\an{64}{94}{850}{\serif\bfseries\groesse{52bp}GFREEPARK}
+\an{64}{158}{850}{\serif\groesse{23bp}Glutenfreie Ernährung bei Parkinson:\\ Was zeigen die Daten nach 12 Monaten?}
+\an{64}{434}{850}{\groesse{16bp}Projektvorstellung $\cdot$ 17. Dezember 2026\\
+  Zeynep Rana Urgancı $\cdot$ Şevval Taşdemir $\cdot$ Arda Yılmaz\\
+  Salih Özdemir $\cdot$ Fatih Serdar Saygılı $\cdot$ Kübra Kayacan}
+\end{frame}\notiz{folie01}}
+
+% ---- 2 Studie --------------------------------------------------------
+\begin{frame}[plain]
+\kopf{Einstieg}{Studie und Leitfrage}
+\kasten{64}{140}{267}{182}{karte}\kasten{347}{140}{267}{182}{karte}\kasten{630}{140}{266}{182}{dunkel}
+\an{82}{162}{235}{{\serif\bfseries\groesse{30bp}\color{blau}27\par}\vspace{6bp}{\bfseries\groesse{15bp}Kontrollgruppe\par}\vspace{5bp}%
+  \groesse{13.5bp}\color{grau}normale Ernährung\\ Alter {\O} 63,8 Jahre\\ Krankheitsdauer {\O} 6,5 Jahre\\ UPDRS III {\O} 18,2 Punkte}
+\an{365}{162}{235}{{\serif\bfseries\groesse{30bp}\color{blau}30\par}\vspace{6bp}{\bfseries\groesse{15bp}Glutenfreie Gruppe\par}\vspace{5bp}%
+  \groesse{13.5bp}\color{grau}glutenfreie Ernährung\\ Alter {\O} 65,2 Jahre\\ Krankheitsdauer {\O} 7,9 Jahre\\ UPDRS III {\O} 21,0 Punkte}
+\an{648}{162}{235}{\color{creme}{\serif\bfseries\groesse{30bp}\color{gelb}5\par}\vspace{6bp}{\bfseries\groesse{15bp}Besuche pro Person\par}\vspace{5bp}%
+  \groesse{13.5bp}Besuch 1, 2, 4, 5 und 6\\ laut Dokumentation\\ 0 bis 12 Monate}
+\an{64}{346}{840}{\groesse{15bp}\textbf{Randomisierte Studie} (Prag, Register NCT05238545). \textbf{Leitfrage:}
+  Verändern sich Motorik, Lebensqualität und Körper in der glutenfreien Gruppe anders als in der Kontrollgruppe?}
+\end{frame}\notiz{folie02}
+
+% ---- 3 Datenstruktur -------------------------------------------------
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Daten}{Datenstruktur: eine Zeile pro Messung}
+\an{64}{142}{480}{\groesse{12bp}\color{grau}Beispiel aus \texttt{Laengsschnittdaten.csv}: eine Person, fünf Zeilen}
+\an{64}{166}{480}{\groesse{13bp}\renewcommand{\arraystretch}{1.45}%
+  \begin{tabular}{@{\hspace{8bp}}p{92bp}p{48bp}p{48bp}p{68bp}p{66bp}p{54bp}}
+  \hline
+  \leavevmode\color{grau}Kennung & \leavevmode\color{grau}Besuch & \leavevmode\color{grau}Gruppe & \leavevmode\color{grau}UPDRS III & \leavevmode\color{grau}PDQ-39 & \leavevmode\color{grau}Gewicht\\ \hline
+  TDU\_002 & 1 & 1 & 5 & 52 & 56,5\\ \hline
+  TDU\_002 & 2 & 1 & 5 & 52 & 55,0\\ \hline
+  TDU\_002 & 4 & 1 & 9 & 69 & 55,1\\ \hline
+  TDU\_002 & 5 & 1 & 9 & 61 & 57,4\\ \hline
+  TDU\_002 & 6 & 1 & 8 & 57 & 57,6\\ \hline
+  \end{tabular}}
+\an{64}{350}{480}{\groesse{12bp}\color{grau}Gruppe: 0 = Kontrolle, 1 = glutenfrei. Die Zeilen einer Person sind \textbf{abhängig}.}
+\fakt{140}{blau}{62}{285 $\to$ 284 Zeilen}{Filter \texttt{fuer\_laengsschnitt\_geeignet = 1} entfernt eine doppelte Messung (TDU\_036, Besuch 4)}
+\fakt{222}{blau}{46}{57 Personen}{56 mit 5 Messungen, 1 mit 4 Messungen}
+\fakt{288}{blau}{62}{129 Variablen}{Zusatzdaten (58 Kennungen) über teilnehmerkennung + messzeitpunkt verknüpft}
+\end{frame}\notiz{folie03}}
+
+% ---- 4 Methoden ------------------------------------------------------
+\begin{frame}[plain]
+\kopf{Daten}{Was folgt daraus für die Methoden?}
+\kasten{64}{140}{408}{130}{karte}\kasten{488}{140}{408}{130}{karte}
+\an{82}{158}{372}{{\bfseries\groesse{15bp}Weg A: ein Wert pro Person\par}\vspace{5bp}%
+  {\groesse{13.5bp}\color{grau}Wir nehmen nur Besuch 1 (und Besuch 6). Dann ist jede Person einmal da, die Werte sind unabhängig.\par}\vspace{8bp}%
+  \bfseries\groesse{14bp}\color{blau}ANCOVA $\cdot$ ANOVA $\cdot$ Spearman}
+\an{506}{158}{372}{{\bfseries\groesse{15bp}Weg B: alle Besuche\par}\vspace{5bp}%
+  {\groesse{13.5bp}\color{grau}Wir nutzen alle 284 Messungen. Die Person kommt als Zufallseffekt ins Modell und erklärt die Abhängigkeit.\par}\vspace{8bp}%
+  \bfseries\groesse{14bp}\color{blau}Gemischtes Modell (Gruppe $\times$ Zeit)}
+\kasten{64}{294}{348}{22}{gelb}
+\an{72}{299}{340}{\bfseries\groesse{12bp}Nicht erlaubt: eine normale ANOVA über alle 284 Zeilen}
+\end{frame}\notiz{folie04}
+
+% ---- 5 Fehlende Werte ------------------------------------------------
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Daten}{Fehlende Werte: leer heißt nicht null}
+\an{64}{142}{480}{\groesse{13bp}\renewcommand{\arraystretch}{1.4}%
+  \begin{tabular}{@{\hspace{8bp}}>{\raggedright\arraybackslash}p{178bp}>{\raggedright\arraybackslash}p{96bp}>{\raggedright\arraybackslash}p{170bp}}
+  \hline
+  \leavevmode\color{grau}Variable & \leavevmode\color{grau}fehlend (von 284) & \leavevmode\color{grau}wo?\\ \hline
+  UPDRS II und III, PDQ-39 & 0 & vollständig\\ \hline
+  Gewicht & 0 & vollständig\\ \hline
+  Fettmasse & 20 & Besuch 1: 11, Besuch 2: 9\\ \hline
+  Muskelmasse & 21 & Besuch 1: 11, Besuch 2: 9, Besuch 6: 1\\ \hline
+  Gehgeschwindigkeit & 4 & Besuch 2: 3, Besuch 5: 1\\ \hline
+  \end{tabular}}
+\an{64}{366}{470}{\groesse{12bp}\color{grau}Im ganzen Datensatz fehlen 16,6\,\% der Zellen, vor allem NMR-Werte (60\,\%) und Zigarettenanzahl (93\,\%). Diese Variablen nutzen wir nicht.}
+\fakt{140}{blau}{62}{NA $\neq$ 0}{Einlesen mit \texttt{na.strings = c(\textquotedbl\textquotedbl, \textquotedbl NA\textquotedbl)}. Kein Wert wird durch 0 ersetzt.}
+\fakt{222}{blau}{82}{Fettmasse fehlt früh}{Nur bei Besuch 1 und 2, in beiden Gruppen ähnlich (Kontrolle 9, glutenfrei 11). Für eine ANCOVA fehlt bei 11 Personen der Ausgangswert.}
+\fakt{324}{blau}{62}{Gemischtes Modell}{nutzt alle vorhandenen Messungen. Annahme: Werte fehlen zufällig (MAR).}
+\end{frame}\notiz{folie05}}
+
+% ---- 6 Vorgehen ------------------------------------------------------
+\begin{frame}[plain]
+\kopf{Vorgehen}{Fünf Fragen, fünf passende Verfahren}
+\an{64}{142}{840}{\groesse{13bp}\renewcommand{\arraystretch}{1.4}%
+  \begin{tabular}{@{\hspace{8bp}}>{\raggedright\arraybackslash}p{234bp}>{\raggedright\arraybackslash}p{170bp}>{\raggedright\arraybackslash}p{150bp}>{\raggedright\arraybackslash}p{226bp}}
+  \hline
+  \leavevmode\color{grau}Frage & \leavevmode\color{grau}Zielgröße & \leavevmode\color{grau}Verfahren & \leavevmode\color{grau}Warum passt es?\\ \hline
+  1 $\cdot$ Motorik nach 12 Monaten & UPDRS III, Besuch 6 & ANCOVA & Gruppen starten verschieden: Ausgangswert als Kovariate\\ \hline
+  2 $\cdot$ Lebensqualität im Verlauf & PDQ-39 Rohsumme & Gemischtes Modell & alle Besuche, Person als Zufallseffekt\\ \hline
+  3 $\cdot$ Körperzusammensetzung & Gewicht, Fett, Muskel & Gemischtes Modell & wie 2, nutzt auch Personen mit Lücken\\ \hline
+  4 $\cdot$ Krankheitsdauer und Alltag & UPDRS II, Besuch 1 & ANOVA, 3 Gruppen & drei Gruppen, ein Wert pro Person\\ \hline
+  5 $\cdot$ Motorik und Gehen & Gehgeschwindigkeit & Spearman & Punktwert, Zusammenhang nicht unbedingt linear\\ \hline
+  \end{tabular}}
+\an{64}{398}{850}{\groesse{12bp}\color{grau}Alles in R: Skripte \texttt{00\_daten.R} bis \texttt{06\_folien\_grafiken.R}, Versionen auf GitHub. Die Analyseergebnisse stammen aus diesen Skripten.}
+\end{frame}\notiz{folie06}
+
+% ---- 7 ANCOVA --------------------------------------------------------
+\begin{frame}[plain]
+\kopf{Frage 1 $\cdot$ ANCOVA}{Motorik: kein Unterschied nachweisbar}
+\an{64}{140}{470}{\includegraphics[width=470bp]{bilder/ancova}}
+\fakt{140}{blau}{80}{+0,2 Punkte}{Unterschied glutenfrei $-$ Kontrolle, bereinigt um den Ausgangswert\\ 95-\%-KI [$-$3,6; 4,0], p = 0,92}
+\fakt{240}{strich}{64}{b = 0,85}{Ausgangswert erklärt den Endwert stark (p < 0,001), R\textsuperscript{2} = 0,58}
+\fakt{324}{strich}{80}{Prüfungen}{Steigungen parallel (Interaktion p = 0,51). Residuen leicht schief (Shapiro p = 0,006), robuste Standardfehler (HC3): p = 0,92}
+\end{frame}\notiz{folie07}
+
+% ---- 8 Lebensqualitaet -----------------------------------------------
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Frage 2 $\cdot$ Gemischtes Modell}{Lebensqualität: Hinweis auf Verbesserung}
+\an{64}{140}{470}{\includegraphics[width=470bp]{bilder/pdq39}}
+\fakt{140}{blau}{80}{$-$6,2 Punkte}{Unterschied der Veränderung über 12 Monate (glutenfrei $-$ Kontrolle)\\ 95-\%-KI [$-$10,8; $-$1,6], p = 0,009}
+\fakt{240}{strich}{64}{Modell}{PDQ $\sim$ Monat $\times$ Gruppe, zufälliger Achsenabschnitt je Person. Höherer PDQ-39 = schlechtere Lebensqualität.}
+\fakt{324}{strich}{80}{Vorsicht}{Selbstbericht: Nur die Untersucher sind verblindet, die Patienten kennen ihre Diät. Mit zufälliger Steigung: p = 0,055. Darum nur explorativ.}
+\end{frame}\notiz{folie08}}
+
+% ---- 9 Koerper -------------------------------------------------------
+\begin{frame}[plain]
+\kopf{Frage 3 $\cdot$ Gemischtes Modell}{Körper: weniger Fett, Muskel ohne Unterschied}
+\an{64}{140}{404}{\includegraphics[width=404bp]{bilder/gewicht}}
+\an{492}{140}{404}{\includegraphics[width=404bp]{bilder/fett}}
+\an{64}{423}{404}{\groesse{15bp}\textbf{Gewicht:} $-$2,0 kg [$-$3,4; $-$0,6], p = 0,006}
+\an{492}{423}{404}{\groesse{15bp}\textbf{Fettmasse*:} $-$2,3 kg [$-$3,7; $-$0,8], p = 0,002}
+\an{64}{454}{840}{\groesse{12bp}\color{grau}Muskelmasse*: $-$0,2 kg [$-$0,9; 0,5], p = 0,57, kein Unterschied. Werte: Unterschied der Veränderung über 12 Monate, glutenfrei $-$ Kontrolle. * ohne den unplausiblen Messwert (nächste Folie)}
+\end{frame}\notiz{folie09}
+
+% ---- 10 Plausibilitaet -----------------------------------------------
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Plausibilitätsprüfung}{Ein Messwert passt nicht: TDU\_032, Besuch 2}
+\an{64}{140}{500}{\includegraphics[width=500bp]{bilder/tdu032}}
+\kasten{597}{140}{3}{46}{blau}
+\an{613}{140}{290}{{\bfseries\groesse{21bp}47,8 kg Fett\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}sonst 9--15 kg bei dieser Person\par}}
+\kasten{597}{202}{3}{46}{blau}
+\an{613}{202}{290}{{\bfseries\groesse{21bp}20,2 kg Muskel\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}sonst 38--39 kg, das Gewicht bleibt stabil (84,7 kg)\par}}
+\kasten{597}{266}{3}{80}{strich}
+\an{613}{266}{290}{{\bfseries\groesse{21bp}Umgang\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}Daten nicht verändert. Wahrscheinlich ein Mess- oder Eingabefehler: Analyse mit und ohne diesen Wert\par}}
+\end{frame}\notiz{folie10}}
+
+% ---- 11 Sensitivitaet ------------------------------------------------
+\begin{frame}[plain]
+\kopf{Sensitivitätsanalyse}{Hält das Ergebnis mit anderen Modellen?}
+\an{64}{140}{590}{\includegraphics[width=590bp]{bilder/forest}}
+\an{678}{140}{232}{\groesse{12bp}\color{grau}$\bullet$ Hauptmodell (Monate)\\ $\blacksquare$ zufällige Steigung\\ $\blacktriangle$ Besuch als Faktor\\ blau: KI ohne 0 $\cdot$ grau: KI mit 0}
+\kasten{678}{220}{3}{64}{blau}
+\an{694}{220}{216}{{\bfseries\groesse{21bp}Fettmasse\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}in allen 3 Modellen unter null (ohne Korrektur)\par}}
+\kasten{678}{296}{3}{62}{strich}
+\an{694}{296}{216}{{\bfseries\groesse{21bp}PDQ-39, Gewicht\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}in 2 von 3 Modellen: modellabhängig\par}}
+\kasten{678}{372}{3}{48}{strich}
+\an{694}{372}{216}{{\bfseries\groesse{21bp}Muskelmasse\par}\vspace{3bp}{\groesse{12.5bp}\color{grau}kein Unterschied nachweisbar\par}}
+\an{64}{478}{850}{\groesse{11bp}\color{grau}* Fett und Muskel ohne TDU\_032, Besuch 2. Holm, alle Werte (PDQ / Gewicht / Fett / Muskel): Hauptmodell p = 0,02 / 0,02 / 0,02 / 0,72; zufällige Steigung p = 0,17 / 0,18 / 0,09 / 0,67.}
+\end{frame}\notiz{folie11}
+
+% ---- 12 ANOVA --------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Frage 4 $\cdot$ Einfaktorielle ANOVA}{Längere Krankheit, mehr Probleme im Alltag}
+\an{64}{140}{470}{\includegraphics[width=470bp]{bilder/anova}}
+\fakt{140}{blau}{64}{F(2, 54) = 4,80}{p = 0,012, $\eta^2$ = 0,15\\ Mittelwerte 6,5 / 8,6 / 11,5 Punkte, je 19 Personen}
+\fakt{224}{blau}{64}{lang $-$ kurz: +5,1}{Tukey 95-\%-KI [1,1; 9,0], p = 0,009. Die anderen Paare: nicht signifikant}
+\fakt{308}{strich}{80}{Prüfungen}{Varianzen gleich (Bartlett p = 0,95). Residuen leicht schief (Shapiro p = 0,017), Welch p = 0,014, Kruskal-Wallis p = 0,006}
+\end{frame}\notiz{folie12}}
+
+% ---- 13 Spearman -----------------------------------------------------
+\begin{frame}[plain]
+\kopf{Frage 5 $\cdot$ Rangkorrelation nach Spearman}{Mehr Symptome, langsameres Gehen}
+\an{64}{140}{470}{\includegraphics[width=470bp]{bilder/spearman}}
+\fakt{140}{blau}{64}{$\boldsymbol{\rho}$ = $-$0,33}{p = 0,013, n = 57 (Besuch 1)\\ schwacher bis mittlerer, negativer Zusammenhang}
+\fakt{224}{strich}{100}{Warum Spearman?}{UPDRS ist ein Punktwert. Spearman nutzt Ränge und braucht keine Normalverteilung und keine Linearität, nur einen monotonen Zusammenhang.}
+\fakt{344}{strich}{64}{Nur Zusammenhang}{keine Ursache. Einheit m/s laut Dokumentation, noch nicht bestätigt}
+\end{frame}\notiz{folie13}
+
+% ---- 14 Grenzen ------------------------------------------------------
+\newcommand{\grenze}[4]{\kasten{#1}{#2}{267}{120}{creme}%
+  \an{\the\numexpr#1+18\relax}{\the\numexpr#2+18\relax}{238}{{\bfseries\groesse{15bp}#3\par}\vspace{5bp}\groesse{13.5bp}\color{grau}#4}}
+{\setbeamercolor{background canvas}{bg=hellblau}
+\begin{frame}[plain]
+\kopf{Bewertung}{Grenzen der Auswertung}
+\grenze{64}{140}{Kleine Stichprobe}{57 Personen: breite Konfidenzintervalle, kleine Effekte bleiben unsichtbar.}
+\grenze{347}{140}{Patienten nicht verblindet}{Nur die Untersucher sind verblindet. PDQ-39 ist ein Selbstbericht.}
+\grenze{630}{140}{Ungleicher Start}{Randomisiert, aber zufällige Unterschiede. ANCOVA gleicht nur Gemessenes aus.}
+\grenze{64}{276}{Unsichere Zeitachse}{Besuch $\to$ Monat ist nicht ganz geklärt. Geprüft mit Besuch als Faktor.}
+\grenze{347}{276}{Viele Tests}{Holm-Korrektur. PDQ-39 und Gewicht sind modellabhängig.}
+\grenze{630}{276}{Messung}{Einheiten der Bioimpedanz unbestätigt, ein unplausibler Wert gefunden.}
+\end{frame}\notiz{folie14}}
+
+% ---- 15 Fazit --------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=blau}
+\begin{frame}[plain]
+\color{creme}
+\an{64}{66}{850}{\groesse{12bp}\bfseries\color{gelb}FAZIT}
+\an{64}{88}{880}{\serif\bfseries\groesse{32bp}Was wir aus den Daten mitnehmen}
+\an{64}{142}{880}{{\bfseries\groesse{22bp}\color{gelb}Motorik: kein Unterschied nachweisbar.\par}\vspace{6bp}{\groesse{15bp}Nach 12 Monaten kein Unterschied im UPDRS III (+0,2 Punkte, p = 0,92).\par}}
+\an{64}{238}{880}{{\bfseries\groesse{22bp}\color{gelb}Fett sinkt, Muskel ohne Unterschied.\par}\vspace{6bp}{\groesse{15bp}Etwa $-$2,3 kg Fett in allen drei Modellen (ohne den unplausiblen Wert); Muskel: kein Unterschied.\par}}
+\an{64}{334}{880}{{\bfseries\groesse{22bp}\color{gelb}Lebensqualität: nur ein Hinweis.\par}\vspace{6bp}{\groesse{15bp}$-$6 Punkte im PDQ-39, aber modellabhängig und ein Selbstbericht.\par}}
+\end{frame}\notiz{folie15}}
+
+% ---- 16 Dank ---------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=dunkel}
+\begin{frame}[plain]
+\color{creme}
+\an{64}{196}{850}{\serif\bfseries\groesse{48bp}Vielen Dank!}
+\an{64}{268}{850}{\serif\groesse{21bp}Ihre Fragen?}
+\an{64}{326}{850}{\groesse{16bp}R-Skripte und Ergebnisse: GitHub-Repository GFREEPARK-Projekt}
+\end{frame}\notiz{folie16}}
+
+\end{document}

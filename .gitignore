@@ -60,3 +60,12 @@ bericht/*.log
 bericht/*.toc
 bericht/*.out
 bericht/*.synctex.gz
+
+# LaTeX-Hilfsdateien der Praesentation
+praesentation/*.aux
+praesentation/*.log
+praesentation/*.toc
+praesentation/*.out
+praesentation/*.nav
+praesentation/*.snm
+praesentation/*.synctex.gz
